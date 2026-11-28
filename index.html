@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Shivalik Fund II · Investor Survey</title>
-<meta name="cc-tool-version" content="V1.4 New Jersey">
+<meta name="cc-tool-version" content="V1.5 New Jersey">
 <meta name="cc-survey-version" content="10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -654,13 +654,13 @@ h2{font-size:calc(clamp(28px,min(8.8vw,calc(var(--vh,1vh)*5)),42px)*var(--k))}
   document.addEventListener("focusout",function(){ setTimeout(function(){ window.scrollTo(0,0); },60); });
 })();
 </script>
-<script>
+<script type="text/plain" id="mainSrc">
 /* ═══ Shivalik Fund II — investor survey, the client's questions (24 Oct 2026)
    Made from events/shivalik/index.html (V1.2), approved by Chirag as review
    version 09 (24 Oct 2026). Six questions, then name and mobile, then thank you.
    A captive audience at the investor meet: no consent screen; each entry says so.
    ?s=<survey> picks the survey; no ?s= is the template survey itself. */
-var REVIEW = false;
+var REVIEW = !!window.__PREVIEW;
 var EVENT_SLUG = (function(){ var s = new URLSearchParams(location.search).get("s") || ""; return /^[a-z0-9-]{3,40}$/.test(s) ? s : "shivalik-fund-ii-client"; })();
 var SB_URL = "https://qsxldzqdjdplffxqdokd.supabase.co";
 var SB_KEY = "sb_publishable_6ng_3jnvQbJUZifYTxmRrw_0yhCZuY9";
@@ -700,6 +700,28 @@ var TICKETS = ["₹1 Cr","₹2 Cr","₹5 Cr","₹10 Cr","₹25 Cr","₹50 Cr"];
 var TICKET_START = 2;
 var STEPS = ["welcome","intro","q1","q2","q3","q4","q5","q6","reg1","thanks"];
 var PROG = ["q1","q2","q3","q4","q5","q6","reg1"];
+
+/* V1.5 New Jersey (28 Nov 2026) — the wording set up in MarTech (template.copy).
+   Only words change: questions, answers, amounts, opening and thank-you.
+   Anything left empty keeps the page's own words. */
+(function(C){
+  if(!C||typeof C!=="object") return;
+  function t(v){return typeof v==="string"&&v.trim()?v.trim():null;}
+  function setL(arr,src,key){ if(!Array.isArray(src)) return; arr.forEach(function(o,i){var v=t(src[i]); if(v) o[key]=v;}); }
+  var O=C.opts||{};
+  setL(VALUES,O.q1,"label"); setL(GOALS,O.q2,"label"); setL(GOALS,C.echo2,"echo");
+  setL(MATTERS,O.q3,"label"); setL(MODELS,O.q4,"title"); setL(CHALLENGES,O.q5,"label");
+  if(Array.isArray(C.tickets)) C.tickets.forEach(function(v,i){v=t(v); if(v&&i<TICKETS.length) TICKETS[i]=v;});
+  function head(sel,p){ if(!Array.isArray(p)) return; var a=t(p[0])||"", e=t(p[1])||""; if(!a&&!e) return;
+    document.querySelectorAll(sel).forEach(function(el){ el.innerHTML=esc(a)+(a&&e?" ":"")+(e?"<em>"+esc(e)+"</em>":""); }); }
+  function txt(sel,v){ v=t(v); if(v) document.querySelectorAll(sel).forEach(function(el){el.textContent=v;}); }
+  head('[data-step="welcome"] h1,[data-step="intro"] h1',C.head);
+  txt('[data-step="welcome"] .eyebrow',C.eyebrow);
+  var Q=C.q||{}; ["q1","q2","q3","q4","q5","q6"].forEach(function(k){ head('[data-step="'+k+'"] h2',Q[k]); });
+  txt('[data-step="q5"] .hint',C.hint5);
+  head('.tcard .t-head',C.thanks); txt('.tcard .t-line',C.line);
+  var tk=document.querySelectorAll('.ticks span'); if(tk.length===3){ tk[0].textContent=TICKETS[0]; tk[1].textContent=TICKETS[3]; tk[2].textContent=TICKETS[TICKETS.length-1]; }
+})(window.__COPY);
 
 /* ===== STATE ===== */
 var S = {value:null, goal:null, matters:null, model:null, challenges:[], ticket:TICKET_START, name:"", mobile:"", code:null};
@@ -1035,7 +1057,35 @@ function flowTo(i){flow.target=i;}
   if(!REDUCE)(function loop(t){draw(t||0);requestAnimationFrame(loop);})();
 })();
 
-go(0);
+/* V1.5 — MarTech's set-up preview opens one screen (?preview=1&step=q3) */
+go(Math.max(0, STEPS.indexOf(window.__STEP||"")));
+</script>
+<script>
+/* V1.5 New Jersey — read this survey's wording first, then start the page.
+   Waits up to 6 seconds; offline it uses the wording from the last visit,
+   else the page's own words. */
+(function(){
+  var Q=new URLSearchParams(location.search), s=Q.get("s")||"";
+  window.__PREVIEW = Q.get("preview")==="1"; window.__STEP = Q.get("step")||"";
+  var KEY="cc_survey_copy_"+s, done=false;
+  function run(c){
+    if(done) return; done=true;
+    if(c===undefined){ try{ c=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ c=null; } }
+    window.__COPY=c||null;
+    var el=document.createElement("script"); el.text=document.getElementById("mainSrc").textContent; document.body.appendChild(el);
+  }
+  if(!/^[a-z0-9-]{3,40}$/.test(s)) return run(null);
+  try{
+    var c=window.supabase.createClient("https://qsxldzqdjdplffxqdokd.supabase.co","sb_publishable_6ng_3jnvQbJUZifYTxmRrw_0yhCZuY9",{auth:{persistSession:false}});
+    c.rpc("survey_public",{p_slug:s}).then(function(r){
+      if(r.error||!r.data) return run(undefined);
+      var cp=r.data.copy||null;
+      if(!window.__PREVIEW){ try{ cp?localStorage.setItem(KEY,JSON.stringify(cp)):localStorage.removeItem(KEY); }catch(e){} }
+      run(cp);
+    },function(){ run(undefined); });
+  }catch(e){ run(undefined); }
+  setTimeout(function(){ run(undefined); },6000);
+})();
 </script>
 
 </body>
