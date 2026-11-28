@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Shivalik Fund II · Investor Survey</title>
-<meta name="cc-tool-version" content="V1.8 New Jersey">
+<meta name="cc-tool-version" content="V1.9 New Jersey">
 <meta name="cc-survey-version" content="10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -735,6 +735,13 @@ var BTN={begin:"Let's begin", next:"Next", submit:"Submit"};
   function size(sel,h){ h=Number(h); if(!(h>=24&&h<=120)) return; document.querySelectorAll(sel).forEach(function(el){ el.style.width="auto"; el.style.maxWidth="80%"; el.style.height=h+"px"; el.style.objectFit="contain"; }); }
   function own(v){ return typeof v==="string"&&/^data:image\//.test(v); }
   size(".brand-logo",C.logoH||(own(C.logo)?56:0)); size(".tcard .t-logo",C.tlogoH||(own(C.tlogo)?56:0));
+  /* V1.9 — the welcome logo's place (left, centre, right) */
+  if(C.logoPos==="center"||C.logoPos==="right") document.querySelectorAll(".brand-logo").forEach(function(el){ el.style.alignSelf=C.logoPos==="center"?"center":"flex-end"; });
+  /* V1.9 — with the card logo left as the page's own and a logo of the survey's own on the welcome screen,
+     the card shows that logo on a white strip so it reads on the colour */
+  if(!C.tlogo && own(C.logo)) document.querySelectorAll(".tcard .t-logo").forEach(function(el){
+    el.src=C.logo; el.style.width="auto"; el.style.maxWidth="80%"; el.style.height=(Number(C.logoH)||56)*0.8+"px"; el.style.objectFit="contain";
+    el.style.boxSizing="content-box"; el.style.background="#fff"; el.style.padding="8px 16px"; el.style.borderRadius="12px"; });
   var B=C.btn||{}; if(t(B.begin)) BTN.begin=t(B.begin); if(t(B.next)) BTN.next=t(B.next); if(t(B.submit)) BTN.submit=t(B.submit);
   /* V1.7 — an optional line left empty shows nothing (it no longer falls back to the page's words) */
   function txt(sel,v){ if(typeof v!=="string") return; v=v.trim(); document.querySelectorAll(sel).forEach(function(el){ el.textContent=v; if(!v) el.style.display="none"; }); }
