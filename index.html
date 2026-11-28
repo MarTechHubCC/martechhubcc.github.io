@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Shivalik Fund II · Investor Survey</title>
-<meta name="cc-tool-version" content="V1.7 New Jersey">
+<meta name="cc-tool-version" content="V1.8 New Jersey">
 <meta name="cc-survey-version" content="10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -731,6 +731,10 @@ var BTN={begin:"Let's begin", next:"Next", submit:"Submit"};
     document.querySelectorAll(sel).forEach(function(el){ el.innerHTML=html; }); }
   function pic(sel,v){ if(v==="none"){ document.querySelectorAll(sel).forEach(function(el){ el.style.display="none"; }); return; } if(typeof v==="string"&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) document.querySelectorAll(sel).forEach(function(el){ el.src=v; }); }
   pic(".brand-logo",C.logo); pic(".tcard .t-logo",C.tlogo); pic(".tcard .t-art",C.tart);
+  /* V1.8 — the logo's height set in MarTech (24 to 120 px); its width follows */
+  function size(sel,h){ h=Number(h); if(!(h>=24&&h<=120)) return; document.querySelectorAll(sel).forEach(function(el){ el.style.width="auto"; el.style.maxWidth="80%"; el.style.height=h+"px"; el.style.objectFit="contain"; }); }
+  function own(v){ return typeof v==="string"&&/^data:image\//.test(v); }
+  size(".brand-logo",C.logoH||(own(C.logo)?56:0)); size(".tcard .t-logo",C.tlogoH||(own(C.tlogo)?56:0));
   var B=C.btn||{}; if(t(B.begin)) BTN.begin=t(B.begin); if(t(B.next)) BTN.next=t(B.next); if(t(B.submit)) BTN.submit=t(B.submit);
   /* V1.7 — an optional line left empty shows nothing (it no longer falls back to the page's words) */
   function txt(sel,v){ if(typeof v!=="string") return; v=v.trim(); document.querySelectorAll(sel).forEach(function(el){ el.textContent=v; if(!v) el.style.display="none"; }); }
