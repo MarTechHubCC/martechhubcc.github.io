@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Shivalik Fund II · Investor Survey</title>
-<meta name="cc-tool-version" content="V1.5 New Jersey">
+<meta name="cc-tool-version" content="V1.6 New Jersey">
 <meta name="cc-survey-version" content="10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -104,6 +104,9 @@ h1 em,h2 em{font-style:normal;color:var(--mint)}
 .hero .draw{fill:none;stroke:var(--mint);stroke-width:.9;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
 .screen.active .hero .draw{animation:drawIn 2.2s var(--ease) forwards;animation-delay:calc(var(--d,0) * 1ms)}
 @keyframes drawIn{to{stroke-dashoffset:0}}
+.hero .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;opacity:0;transform:translateY(24px)}
+.screen.active .hero .hero-img{animation:heroUp 1.4s var(--ease) .2s forwards}
+@keyframes heroUp{to{opacity:1;transform:none}}
 .hero .win{fill:var(--mint);opacity:0}
 .screen.active .hero .win{animation:winOn .8s ease forwards;animation-delay:calc(var(--d) * 1ms)}
 @keyframes winOn{to{opacity:.16}}
@@ -701,6 +704,7 @@ var TICKET_START = 2;
 var STEPS = ["welcome","intro","q1","q2","q3","q4","q5","q6","reg1","thanks"];
 var PROG = ["q1","q2","q3","q4","q5","q6","reg1"];
 
+var BTN={begin:"Let's begin", next:"Next", submit:"Submit"};
 /* V1.5 New Jersey (28 Nov 2026) — the wording set up in MarTech (template.copy).
    Only words change: questions, answers, amounts, opening and thank-you.
    Anything left empty keeps the page's own words. */
@@ -712,8 +716,17 @@ var PROG = ["q1","q2","q3","q4","q5","q6","reg1"];
   setL(VALUES,O.q1,"label"); setL(GOALS,O.q2,"label"); setL(GOALS,C.echo2,"echo");
   setL(MATTERS,O.q3,"label"); setL(MODELS,O.q4,"title"); setL(CHALLENGES,O.q5,"label");
   if(Array.isArray(C.tickets)) C.tickets.forEach(function(v,i){v=t(v); if(v&&i<TICKETS.length) TICKETS[i]=v;});
-  function head(sel,p){ if(!Array.isArray(p)) return; var a=t(p[0])||"", e=t(p[1])||""; if(!a&&!e) return;
-    document.querySelectorAll(sel).forEach(function(el){ el.innerHTML=esc(a)+(a&&e?" ":"")+(e?"<em>"+esc(e)+"</em>":""); }); }
+  /* V1.6 — a heading is one line of words, some of them green: {t:"How was the Box Cricket", g:[3,4]}.
+     The V1.5 form [plain, green] still reads. */
+  function head(sel,p){
+    var html="";
+    if(Array.isArray(p)){ var a=t(p[0])||"", e=t(p[1])||""; if(!a&&!e) return; html=esc(a)+(a&&e?" ":"")+(e?"<em>"+esc(e)+"</em>":""); }
+    else if(p&&typeof p==="object"&&t(p.t)){ var g=Array.isArray(p.g)?p.g:[]; html=p.t.trim().split(/\s+/).map(function(w,i){ return g.indexOf(i)>-1?"<em>"+esc(w)+"</em>":esc(w); }).join(" "); }
+    else return;
+    document.querySelectorAll(sel).forEach(function(el){ el.innerHTML=html; }); }
+  function pic(sel,v){ if(typeof v==="string"&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) document.querySelectorAll(sel).forEach(function(el){ el.src=v; }); }
+  pic(".brand-logo",C.logo); pic(".tcard .t-logo",C.tlogo); pic(".tcard .t-art",C.tart);
+  var B=C.btn||{}; if(t(B.begin)) BTN.begin=t(B.begin); if(t(B.next)) BTN.next=t(B.next); if(t(B.submit)) BTN.submit=t(B.submit);
   function txt(sel,v){ v=t(v); if(v) document.querySelectorAll(sel).forEach(function(el){el.textContent=v;}); }
   head('[data-step="welcome"] h1,[data-step="intro"] h1',C.head);
   txt('[data-step="welcome"] .eyebrow',C.eyebrow);
@@ -776,6 +789,57 @@ document.addEventListener("pointerdown",function(e){
   s+='<rect class="lift" x="73" y="274" width="74" height="14"/>';
   $("heroSvg").innerHTML=s;
 })();
+
+/* V1.6 New Jersey — the welcome animation can be swapped in MarTech (template.copy.hero):
+   six line drawings in the same hand as the building, or the survey's own picture rising in */
+(function(C){
+  if(!C||!C.hero||C.hero==="building") return;
+  if(C.hero==="picture"){
+    if(typeof C.heroImg==="string"&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(C.heroImg)){
+      var im=document.createElement("img"); im.className="hero-img"; im.alt=""; im.src=C.heroImg;
+      var h=document.querySelector(".hero"); h.innerHTML=""; h.appendChild(im);
+    }
+    return;
+  }
+  var s="";
+  function P(d,delay){ s+='<path class="draw" pathLength="1" style="--d:'+delay+'" d="'+d+'"/>'; }
+  function O(cx,cy,r,delay){ P("M"+(cx-r)+" "+cy+"a"+r+" "+r+" 0 1 0 "+(2*r)+" 0a"+r+" "+r+" 0 1 0 "+(-2*r)+" 0",delay); }
+  function W(x,y,w,h,delay){ s+='<rect class="win" x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="2" style="--d:'+delay+'"/>'; }
+  var D={
+    trophy:function(){
+      P("M10 290H230",0); P("M80 290V268H160V290",200); P("M108 268V228M132 268V228",500);
+      P("M66 84H174V128Q174 228 120 228Q66 228 66 128Z",700);
+      P("M66 104Q32 104 36 142Q40 170 74 174",1200); P("M174 104Q208 104 204 142Q200 170 166 174",1300);
+      P("M120 122L128 140L148 142L133 155L137 175L120 165L103 175L107 155L92 142L112 140Z",1700);
+      P("M120 30V54M78 46L90 64M162 46L150 64",2300);
+    },
+    people:function(){
+      P("M10 290H230",0);
+      O(60,178,15,300); P("M36 290V250Q36 212 60 212Q84 212 84 250V290",600);
+      O(180,178,15,500); P("M156 290V250Q156 212 180 212Q204 212 204 250V290",800);
+      O(120,150,20,900); P("M88 290V236Q88 192 120 192Q152 192 152 236V290",1200);
+      P("M92 60H188Q198 60 198 70V100Q198 110 188 110H136L120 126L116 110H92Q82 110 82 100V70Q82 60 92 60Z",1700);
+      P("M110 85H112M138 85H140M166 85H168",2400); W(100,236,40,54,2700);
+    },
+    chart:function(){
+      P("M30 30V290H230",0);
+      [[50,60],[92,100],[134,140],[176,190]].forEach(function(b,i){ P("M"+b[0]+" 290V"+(290-b[1])+"H"+(b[0]+28)+"V290",400+i*250); W(b[0]+2,292-b[1],24,b[1]-4,2200+i*150); });
+      P("M42 228L86 186L128 148L170 98L214 52",1500); P("M198 50L214 52L210 68",2300);
+    },
+    gift:function(){
+      P("M10 290H230",0); P("M50 160H190V290H50Z",200); P("M40 128H200V160H40Z",500);
+      P("M120 128V290",900); P("M120 128C88 70 52 112 120 128",1200); P("M120 128C152 70 188 112 120 128",1300);
+      P("M58 64L68 80M182 64L172 80M120 40V62",1900); W(52,162,136,126,2400);
+    },
+    pin:function(){
+      P("M20 232L80 212L160 236L220 216V282L160 298L80 276L20 296Z",0); P("M80 212V276M160 236V298",400);
+      P("M120 214C120 214 68 150 68 110A52 52 0 1 1 172 110C172 150 120 214 120 214Z",800);
+      O(120,110,16,1500); P("M40 270Q70 250 92 262T120 232",1900); W(104,94,32,32,2500);
+    }
+  };
+  if(!D[C.hero]) return;
+  D[C.hero](); $("heroSvg").innerHTML=s;
+})(window.__COPY);
 
 /* ===== Q6 slider: rolling amount + tower ===== */
 var tower=$("tower"); for(var i=0;i<14;i++){var f=document.createElement("div");f.className="fl";tower.appendChild(f);}
@@ -989,7 +1053,7 @@ function updateBar(pulse){
   var step=STEPS[cur], btn=$("nextBtn"), was=btn.disabled;
   btn.disabled=!ready(step);
   $("backBtn").classList.toggle("hide", cur===0 || step==="intro" || step==="thanks");
-  $("nextLabel").textContent = step==="welcome"?"Let's begin" : step==="reg1"?"Submit" : "Next";
+  $("nextLabel").textContent = step==="welcome"?BTN.begin : step==="reg1"?BTN.submit : BTN.next;
   $("bar").classList.toggle("off", step==="intro" || step==="thanks");
   if((pulse||(was&&!btn.disabled))&&!btn.disabled){btn.classList.remove("ready");void btn.offsetWidth;btn.classList.add("ready");}
 }
@@ -1072,7 +1136,17 @@ go(Math.max(0, STEPS.indexOf(window.__STEP||"")));
     if(done) return; done=true;
     if(c===undefined){ try{ c=JSON.parse(localStorage.getItem(KEY)||"null"); }catch(e){ c=null; } }
     window.__COPY=c||null;
-    var el=document.createElement("script"); el.text=document.getElementById("mainSrc").textContent; document.body.appendChild(el);
+    var src=document.getElementById("mainSrc").textContent;
+    /* V1.6 — the survey's own colour in place of the deck's green, everywhere it is used */
+    var col=c&&typeof c.colour==="string"&&/^#[0-9a-fA-F]{6}$/.test(c.colour)?c.colour.toLowerCase():"";
+    if(col&&col!=="#036b3a"){
+      var R=parseInt(col.slice(1,3),16),G=parseInt(col.slice(3,5),16),B=parseInt(col.slice(5,7),16);
+      function mix(k,to){ function h(v){ v=Math.round(v+(to-v)*k); return ("0"+v.toString(16)).slice(-2); } return "#"+h(R)+h(G)+h(B); }
+      var swap=function(x){ return x.replace(/3,107,58/g,R+","+G+","+B).replace(/#036b3a/gi,col).replace(/#024d2a/gi,mix(.3,0)).replace(/#9fe0bd/gi,mix(.6,255)).replace(/#7fbf9c/gi,mix(.45,255)).replace(/#0a8a4d/gi,mix(.18,255)).replace(/#0f5a4d/gi,mix(.15,0)); };
+      document.querySelectorAll("style").forEach(function(st){ st.textContent=swap(st.textContent); });
+      src=swap(src);
+    }
+    var el=document.createElement("script"); el.text=src; document.body.appendChild(el);
   }
   if(!/^[a-z0-9-]{3,40}$/.test(s)) return run(null);
   try{
