@@ -6,7 +6,7 @@
 </head>
 <body>
 <title>Shivalik Fund II · Investor Survey</title>
-<meta name="cc-tool-version" content="V1.6 New Jersey">
+<meta name="cc-tool-version" content="V1.7 New Jersey">
 <meta name="cc-survey-version" content="10">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -713,7 +713,12 @@ var BTN={begin:"Let's begin", next:"Next", submit:"Submit"};
   function t(v){return typeof v==="string"&&v.trim()?v.trim():null;}
   function setL(arr,src,key){ if(!Array.isArray(src)) return; arr.forEach(function(o,i){var v=t(src[i]); if(v) o[key]=v;}); }
   var O=C.opts||{};
-  setL(VALUES,O.q1,"label"); setL(GOALS,O.q2,"label"); setL(GOALS,C.echo2,"echo");
+  setL(VALUES,O.q1,"label"); setL(GOALS,O.q2,"label"); if(Array.isArray(C.echo2)) GOALS.forEach(function(o,i){ if(typeof C.echo2[i]==="string") o.echo=C.echo2[i].trim(); });
+  /* V1.7 — Q2's card icons picked in MarTech; the big drawing on a picked card is the same icon, larger */
+  var ICONS={house:["M3 11l9-7 9 7", "M5 10v10h14V10", "M10 20v-6h4v6"],building:["M4 21V4h10v17", "M14 9h6v12", "M7 8h2M7 12h2M7 16h2M17 13h1M17 17h1", "M2 21h20"],people:["M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6", "M14.5 9a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0", "M16 14c3 0 5 2 5 5"],person:["M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0", "M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"],trophy:["M8 4h8v5a4 4 0 0 1-8 0z", "M8 6H5a3 3 0 0 0 3 4", "M16 6h3a3 3 0 0 1-3 4", "M12 13v4", "M9 17h6v4H9z"],star:["M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2L12 17.3 6.5 20.2l1-6.2L3 9.6l6.2-.9z"],heart:["M12 20s-7-4.4-9-9a4.5 4.5 0 0 1 9-3 4.5 4.5 0 0 1 9 3c-2 4.6-9 9-9 9z"],food:["M7 3v18", "M4 3v5a3 3 0 0 0 6 0V3", "M17 21V3c-2 1-3 4-3 7h3"],coffee:["M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z", "M16 10h2a2 2 0 0 1 0 4h-2", "M8 3v2M12 3v2"],ball:["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M5 6c3 2 3 10 0 12", "M19 6c-3 2-3 10 0 12"],music:["M9 18V5l11-2v13", "M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0", "M14 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"],mic:["M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z", "M5 11a7 7 0 0 0 14 0", "M12 18v3"],calendar:["M4 6h16v14H4z", "M4 10h16", "M8 3v4M16 3v4"],clock:["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 7v5l3 2"],chart:["M4 20h16", "M7 16v-4M12 16V8M17 16v-7"],rupee:["M7 4h10", "M7 8h10", "M9 4c4 0 5 4 1 6H7l7 10"],gift:["M4 10h16v4H4z", "M6 14v7h12v-7", "M12 10v11", "M12 10c-2-4-6-4-6-1s6 1 6 1", "M12 10c2-4 6-4 6-1s-6 1-6 1"],pin:["M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z", "M9.5 9a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0"],thumb:["M7 11v9H4v-9z", "M7 11l4-7a2 2 0 0 1 3 2l-1 4h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 1H7"],chat:["M4 5h16v11H9l-5 4z"],bulb:["M9 18h6", "M10 21h4", "M12 3a6 6 0 0 0-4 10.5c.8.8 1 1.5 1 2.5h6c0-1 .2-1.7 1-2.5A6 6 0 0 0 12 3z"],shield:["M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z", "M9 12l2 2 4-4"],car:["M3 16v-4l2-5h14l2 5v4z", "M3 16v3h3v-3M18 16v3h3v-3", "M6.5 13h1M16.5 13h1"],camera:["M4 8h4l2-3h4l2 3h4v11H4z", "M8.5 13a3.5 3.5 0 1 0 7.0 0a3.5 3.5 0 1 0 -7.0 0"]};
+  if(Array.isArray(C.icons2)) GOALS.forEach(function(o,i){ var k=C.icons2[i], d=ICONS[k]; if(!d) return;
+    o.icon='<g transform="translate(3 3)">'+d.map(function(x){return '<path d="'+x+'" stroke-linecap="round" stroke-linejoin="round"/>';}).join("")+'</g>';
+    o.scene='<g transform="translate(34 2) scale(3.2)">'+d.map(function(x,j){return '<path class="sd" pathLength="1" vector-effect="non-scaling-stroke" style="--d:'+(j*180)+'" d="'+x+'"/>';}).join("")+'</g>'; });
   setL(MATTERS,O.q3,"label"); setL(MODELS,O.q4,"title"); setL(CHALLENGES,O.q5,"label");
   if(Array.isArray(C.tickets)) C.tickets.forEach(function(v,i){v=t(v); if(v&&i<TICKETS.length) TICKETS[i]=v;});
   /* V1.6 — a heading is one line of words, some of them green: {t:"How was the Box Cricket", g:[3,4]}.
@@ -724,10 +729,11 @@ var BTN={begin:"Let's begin", next:"Next", submit:"Submit"};
     else if(p&&typeof p==="object"&&t(p.t)){ var g=Array.isArray(p.g)?p.g:[]; html=p.t.trim().split(/\s+/).map(function(w,i){ return g.indexOf(i)>-1?"<em>"+esc(w)+"</em>":esc(w); }).join(" "); }
     else return;
     document.querySelectorAll(sel).forEach(function(el){ el.innerHTML=html; }); }
-  function pic(sel,v){ if(typeof v==="string"&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) document.querySelectorAll(sel).forEach(function(el){ el.src=v; }); }
+  function pic(sel,v){ if(v==="none"){ document.querySelectorAll(sel).forEach(function(el){ el.style.display="none"; }); return; } if(typeof v==="string"&&/^data:image\/(png|jpeg|webp|svg\+xml);base64,/.test(v)) document.querySelectorAll(sel).forEach(function(el){ el.src=v; }); }
   pic(".brand-logo",C.logo); pic(".tcard .t-logo",C.tlogo); pic(".tcard .t-art",C.tart);
   var B=C.btn||{}; if(t(B.begin)) BTN.begin=t(B.begin); if(t(B.next)) BTN.next=t(B.next); if(t(B.submit)) BTN.submit=t(B.submit);
-  function txt(sel,v){ v=t(v); if(v) document.querySelectorAll(sel).forEach(function(el){el.textContent=v;}); }
+  /* V1.7 — an optional line left empty shows nothing (it no longer falls back to the page's words) */
+  function txt(sel,v){ if(typeof v!=="string") return; v=v.trim(); document.querySelectorAll(sel).forEach(function(el){ el.textContent=v; if(!v) el.style.display="none"; }); }
   head('[data-step="welcome"] h1,[data-step="intro"] h1',C.head);
   txt('[data-step="welcome"] .eyebrow',C.eyebrow);
   var Q=C.q||{}; ["q1","q2","q3","q4","q5","q6"].forEach(function(k){ head('[data-step="'+k+'"] h2',Q[k]); });
