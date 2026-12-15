@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="cc-tool-version" content="V1.0 New Jersey">
+<meta name="cc-tool-version" content="V1.1 New Jersey">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fff8ee">
 <title>Links</title>
@@ -21,7 +21,10 @@
      ?p=<slug>     the page
      &test=1       taps are recorded as tests (works in any status)
      ?preview=1    MarTech's setup preview: no database; draws what MarTech
-                   sends (ld-preview) and records nothing. */
+                   sends (ld-preview) and records nothing.
+   V1.1 New Jersey (15 Dec 2026): a second template, Two audiences. The page
+   reads which template a page uses (ld_open sends it; the preview is told)
+   and draws that one. Its rules are at the end of this style block. */
 :root{--bg:#fff8ee;--tile:#fff;--line:#eadfcf;--ink:#1d1a17;--muted:#7a7066;--red:#B12028;--red-dk:#8e1820;--butter:#f6e7c8;
   --gap:8px;--pad:14px;--units:11;color-scheme:only light}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -102,6 +105,50 @@ body.open .sheet{transform:translate(-50%,0)}
 .gone{width:min(100vw,480px);min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center}
 .gone img{max-width:62%;max-height:110px;object-fit:contain}
 .gone p{color:var(--muted);font-size:15px;line-height:1.5}
+
+/* ═══ Two audiences · V1.1 New Jersey (15 Dec 2026)
+   The second template, from the Udaan Wings mock-up 03. Rows run edge to edge
+   with no gaps: logo band 2, two tiles 2 each in the page's two colours, one
+   row per link, and a bottom row shared by the social links and the language
+   switch. Every word can carry a second language; the switch redraws the page
+   in it. The same fit rules as Simple list: nothing scrolls, links that do not
+   fit go behind More, a pinned link never does. */
+body.tpl-two{--bg:#fff;--tile:#fff;--line:#D5DBE1;--ink:#14202B;--muted:#55626E;--band:#EDF0F3;
+  --c1:#FFC400;--c2:#123A5C;--on1:#1A1400;--on2:#fff;--on1s:rgba(26,20,0,.74);--on2s:rgba(255,255,255,.8);
+  background:#fff;font-family:"Mukta","Noto Sans Devanagari","Nirmala UI",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body.tpl-two .app{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);gap:0;background:#fff}
+@media(min-width:520px) and (min-height:600px){body.tpl-two{background:#E2E6EA}}
+body.tpl-two .tile{border-radius:0;border:0;animation:none}
+body.tpl-two a.tile:active,body.tpl-two button.tile:active{transform:none;filter:brightness(.95)}
+.t2logo{background:var(--band);justify-content:center;padding:0 20px;text-align:center}
+.t2logo img{height:58%;max-width:64%;object-fit:contain}
+.t2logo .nm{font-family:"Khand","Mukta",sans-serif;font-weight:700;font-size:clamp(24px,7.2vw,34px);line-height:1.15;letter-spacing:.02em}
+.t2tile{gap:16px;padding:0 20px;width:100%}
+.t2a{background:var(--c1);color:var(--on1)}
+.t2b{background:var(--c2);color:var(--on2)}
+.t2tile .txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.t2tile .t{font-family:"Khand","Mukta",sans-serif;font-weight:700;font-size:calc(clamp(22px,calc(var(--unit,60px)*.48),40px)*var(--k,1));line-height:1.25}
+.t2tile .s{font-weight:500;font-size:max(11px,calc(clamp(12.5px,calc(var(--unit,60px)*.22),17px)*var(--k,1)));line-height:1.35}
+.t2a .s{color:var(--on1s)}
+.t2b .s{color:var(--on2s)}
+.t2tile .go{flex:none;width:clamp(38px,calc(var(--unit,60px)*.72),56px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center}
+.t2a .go{background:var(--on1);color:var(--c1)}
+.t2b .go{background:var(--on2);color:var(--c2)}
+.t2tile .go i{font-size:24px}
+.t2tile[aria-disabled="true"] .go{opacity:.55}
+body.tpl-two .link{border-top:1px solid var(--line);padding:0 20px;gap:14px;background:#fff;font-size:clamp(15px,calc(var(--unit,60px)*.26),19px)}
+body.tpl-two .link .lb{line-height:1.5}
+body.tpl-two .link .ic{height:auto;max-height:none;width:clamp(30px,calc(var(--unit,60px)*.6),38px);border-radius:50%;background:var(--band)}
+body.tpl-two .link .ic i{color:var(--ink)}
+body.tpl-two .more .ic{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line)}
+body.tpl-two .more .count{background:var(--band);color:var(--ink)}
+body.tpl-two .t2soc{background:var(--band);border-top:1px solid var(--line)}
+body.tpl-two .t2soc a,body.tpl-two .t2soc button{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;padding:0 6px;font-weight:600;font-size:15px;color:var(--ink)}
+body.tpl-two .t2soc i{font-size:21px;color:var(--ink);flex:none}
+body.tpl-two .t2soc .w{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
+body.tpl-two .t2soc .mini{flex:none;font-size:12px;font-weight:700;line-height:1.35;border:1.5px solid currentColor;border-radius:6px;padding:0 5px}
+body.tpl-two .sheet{background:#fff}
+body.tpl-two .sheet .link{border:1px solid var(--line);border-radius:12px}
 </style>
 </head>
 <body class="loading">
@@ -120,7 +167,11 @@ body.open .sheet{transform:translate(-50%,0)}
 const SB_URL = "https://qsxldzqdjdplffxqdokd.supabase.co", SB_KEY = "sb_publishable_6ng_3jnvQbJUZifYTxmRrw_0yhCZuY9";
 const qs = new URLSearchParams(location.search);
 const SLUG = (qs.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, ""), PREVIEW = qs.get("preview") === "1", TESTLINK = qs.get("test") === "1";
-const DEFAULTS = {"brand_name": "", "tagline": "", "colour": "#B12028", "photo_url": "", "photo_caption": "", "photo_badge": "", "photo_link": "", "main_label": "Order online", "main_url": "", "main_icon": "shopping-bag", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "More", "more_title": "More from {brand}", "closed_text": "This page is not available right now."};
+const DEFAULTS_BY = { simplelist: {"brand_name": "", "tagline": "", "colour": "#B12028", "photo_url": "", "photo_caption": "", "photo_badge": "", "photo_link": "", "main_label": "Order online", "main_url": "", "main_icon": "shopping-bag", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "More", "more_title": "More from {brand}", "closed_text": "This page is not available right now."}, twoaudiences: {"brand_name": "", "colour": "#FFC400", "colour2": "#123A5C", "lang1_name": "हिंदी", "lang1_code": "hi", "lang2_name": "English", "lang2_code": "en", "t1_title": "नौकरी चाहिए?", "t1_title_2": "Looking for a job?", "t1_sub": "ऐप डाउनलोड करें", "t1_sub_2": "Download the app", "t1_url": "", "t1_icon": "download", "t2_title": "Want to hire?", "t2_title_2": "", "t2_sub": "Post a job", "t2_sub_2": "", "t2_url": "", "t2_icon": "plus", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "और देखें", "more_label_2": "More", "more_title": "और लिंक", "more_title_2": "More links", "closed_text": "This page is not available right now."} };
+const hasTpl = (t) => Object.prototype.hasOwnProperty.call(DEFAULTS_BY, String(t || ""));
+let TPL = PREVIEW && hasTpl(qs.get("tpl")) ? qs.get("tpl") : "simplelist", LANG = 1;   /* the template, and which of its two languages is on screen */
+let DEFAULTS = DEFAULTS_BY[TPL];
+const useTpl = (t) => { TPL = hasTpl(t) ? t : "simplelist"; DEFAULTS = DEFAULTS_BY[TPL]; };
 const SOCIAL = [["instagram", "brand-instagram"], ["facebook", "brand-facebook"], ["youtube", "brand-youtube"], ["linkedin", "brand-linkedin"], ["x", "brand-x"]];
 const MIN = 52, FLOOR = 40;   /* the smallest comfortable row, the smallest allowed row */
 let C = Object.assign({}, DEFAULTS), TITLE = "", STATUS = "live", LOGO = "";
@@ -158,7 +209,74 @@ function row(l, cls) {
   return `<a class="tile link u1${cls || ""}" href="${esc(h || "#")}" data-k="${esc(l.k)}"${h ? "" : ' aria-disabled="true"'}>`
     + `<span class="ic">${icon(l.icon)}</span><span class="lb">${esc(l.label)}</span><span class="arr">›</span></a>`;
 }
+/* ── Two audiences (V1.1): logo 2, two tiles 2 each, link rows, More, and one
+   bottom row shared by the social links and the language switch. tx() reads a
+   word in the language on screen and falls back to the first language. ── */
+const SOCNAME = { instagram: "Instagram", facebook: "Facebook", youtube: "YouTube", linkedin: "LinkedIn", x: "X" };
+const LANGMARK = { hi: "अ", mr: "अ", gu: "અ", en: "A" };
+const tx = (k) => { const b = C[k + "_2"]; return LANG === 2 && String(b == null ? "" : b).trim() ? b : C[k]; };
+const lum = (hex) => { const n = parseInt(String(hex).slice(1), 16), f = (v) => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  return .2126 * f(n >> 16) + .7152 * f((n >> 8) & 255) + .0722 * f(n & 255); };
+function twoFonts() {
+  if ($("ld-two-fonts")) return;
+  const l = document.createElement("link"); l.id = "ld-two-fonts"; l.rel = "stylesheet";
+  l.href = "https://fonts.googleapis.com/css2?family=Khand:wght@600;700&family=Mukta:wght@400;500;600;700&display=swap";
+  document.head.appendChild(l);
+}
+function paintTwo() {
+  twoFonts();
+  const hexOr = (v, d) => (/^#[0-9a-f]{6}$/i.test(v || "") ? v : d), st = document.body.style;   /* on the body, where the template's own colours are set */
+  [["1", hexOr(C.colour, DEFAULTS.colour)], ["2", hexOr(C.colour2, DEFAULTS.colour2)]].forEach(([n, c]) => {
+    const light = lum(c) > .4;   /* a light tile takes dark words, a dark tile takes white */
+    st.setProperty("--c" + n, c); st.setProperty("--on" + n, light ? "#1A1400" : "#fff");
+    st.setProperty("--on" + n + "s", light ? "rgba(26,20,0,.74)" : "rgba(255,255,255,.8)");
+  });
+  const two = String(C.lang2_name || "").trim();
+  if (!two) LANG = 1;
+  const code = (n) => String(C["lang" + n + "_code"] || "").replace(/[^a-zA-Z-]/g, "");
+  document.documentElement.lang = code(LANG) || "en";
+  document.title = C.brand_name || TITLE || "Links";
+  links = (Array.isArray(C.links) ? C.links : []).filter((l) => l && String(l.label || "").trim())
+    .map((l) => (LANG === 2 && String(l.label_2 || "").trim() ? Object.assign({}, l, { label: l.label_2 }) : l));
+  const soc = SOCIAL.filter(([k]) => String((C.social || {})[k] || "").trim());
+  const parts = [];
+  parts.push(`<div class="tile t2logo u2" data-part="logo">${LOGO ? `<img src="${esc(LOGO)}" alt="${esc(C.brand_name || TITLE)}">` : `<span class="nm">${esc(C.brand_name || TITLE)}</span>`}</div>`);
+  fixed = 2;
+  [1, 2].forEach((n) => {
+    const t = tx("t" + n + "_title"); if (!String(t || "").trim()) return;
+    const s = tx("t" + n + "_sub"), h = href({ url: C["t" + n + "_url"] });
+    parts.push(`<a class="tile t2tile t2${n === 1 ? "a" : "b"} u2" data-part="t${n}" data-k="t${n}" href="${esc(h || "#")}"${h ? "" : ' aria-disabled="true"'}>`
+      + `<span class="txt"><span class="t">${esc(t)}</span>${String(s || "").trim() ? `<span class="s">${esc(s)}</span>` : ""}</span>`
+      + `<span class="go">${icon(C["t" + n + "_icon"] || (n === 1 ? "download" : "plus"))}</span></a>`);
+    fixed += 2;
+  });
+  links.forEach((l) => parts.push(row(l)));
+  parts.push(`<button class="tile link u1 more" id="more" type="button" data-k="more" hidden><span class="ic">${icon("dots")}</span><span class="lb">${esc(tx("more_label") || "More")}</span><span class="count" id="moreCount"></span></button>`);
+  if (soc.length || two) {
+    const words = soc.length + (two ? 1 : 0) <= 3, other = LANG === 2 ? 1 : 2;
+    const mark = LANGMARK[code(1)] && LANGMARK[code(2)] ? `<span class="mini" aria-hidden="true">${LANGMARK[code(1)]}/${LANGMARK[code(2)]}</span>` : icon("language");
+    parts.push(`<div class="tile soc t2soc u1" data-part="social">`
+      + soc.map(([k, ic]) => `<a href="${esc(href({ url: C.social[k] }))}" data-k="s:${k}" aria-label="${SOCNAME[k]}">${icon(ic)}${words ? `<span class="w">${SOCNAME[k]}</span>` : ""}</a>`).join("")
+      + (two ? `<button type="button" id="lang" data-k="lang" aria-label="${esc(C["lang" + other + "_name"] || "")}">${mark}<span class="w" lang="${esc(code(other) || "en")}">${esc(C["lang" + other + "_name"] || "")}</span></button>` : "")
+      + `</div>`);
+    fixed += 1;
+  }
+  $("app").innerHTML = parts.join("");
+  $("sheetTitle").textContent = fill(tx("more_title") || "More");
+  $("more").addEventListener("click", open);
+  if ($("lang")) $("lang").addEventListener("click", () => {
+    LANG = LANG === 2 ? 1 : 2;
+    try { if (!PREVIEW && SLUG) localStorage.setItem("ld-lang:" + SLUG, String(LANG)); } catch (e) {}
+    close(); paintTwo();
+  });
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = "#EDF0F3";
+  fit();
+}
 function paint() {
+  document.body.classList.toggle("tpl-two", TPL === "twoaudiences");
+  if (TPL === "twoaudiences") paintTwo(); else paintSimple();
+}
+function paintSimple() {
   const col = /^#[0-9a-f]{6}$/i.test(C.colour || "") ? C.colour : DEFAULTS.colour;
   document.documentElement.style.setProperty("--red", col);
   document.documentElement.style.setProperty("--red-dk", shade(col, .8));
@@ -198,7 +316,7 @@ function paint() {
    then rows shrink to the smallest allowed, so pinned links and More still show. */
 let hiddenLinks = [];
 function fit() {
-  const app = $("app"), cs = getComputedStyle(app), gap = parseFloat(cs.rowGap) || 8;
+  const app = $("app"), cs = getComputedStyle(app), g0 = parseFloat(cs.rowGap), gap = isNaN(g0) ? 8 : g0;   /* Two audiences has no gap, and 0 is a real answer */
   const photo = app.querySelector('[data-part="photo"]');
   if (photo) photo.hidden = false;
   const H = app.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -217,6 +335,11 @@ function fit() {
   const more = $("more"); more.hidden = !hiddenLinks.length;
   $("moreCount").textContent = String(hiddenLinks.length);
   app.style.setProperty("--units", base + n + (hiddenLinks.length ? 1 : 0));
+  app.style.setProperty("--unit", ((H - gap * (rows - 1)) / rows) + "px");   /* one row's height, for type that scales with it */
+  app.querySelectorAll(".t2tile").forEach((t) => {   /* long words (or a font that has not loaded) step down in size until they sit clear of the tile's edges */
+    const x = t.querySelector(".txt"); let k = 1; t.style.setProperty("--k", "1");
+    while (x && x.offsetHeight > t.clientHeight - 28 && k > .56) { k -= .07; t.style.setProperty("--k", k.toFixed(2)); }
+  });
   document.documentElement.style.setProperty("--rowh", Math.max((H - gap * (rows - 1)) / rows, MIN) + "px");
 }
 
@@ -254,6 +377,7 @@ if (PREVIEW) {
   paint(); ready();
   window.addEventListener("message", (e) => {
     if (!e.data || e.data.type !== "ld-preview") return;
+    if (e.data.template) useTpl(e.data.template);
     C = Object.assign({}, DEFAULTS, e.data.config || {}); TITLE = e.data.title || ""; LOGO = e.data.logo || "";
     close(); paint();
   });
@@ -262,7 +386,9 @@ if (PREVIEW) {
 else {
   rpc("ld_open", { p_slug: SLUG }).then((g) => {
     if (!g) { gone("This page does not exist."); return; }
+    useTpl(g.template);
     C = Object.assign({}, DEFAULTS, g.config || {}); TITLE = g.title || ""; STATUS = g.status; LOGO = g.logo || "";
+    try { if (localStorage.getItem("ld-lang:" + SLUG) === "2") LANG = 2; } catch (e) {}
     if (!["live", "testing"].includes(STATUS) && !TESTLINK) { gone(); return; }
     if (STATUS === "testing") $("test").hidden = false;
     paint(); tap("open");
