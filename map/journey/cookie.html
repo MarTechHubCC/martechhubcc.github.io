@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1E2A68">
+<title>Atul Cookie Tower vs Pisa</title>
+<meta name="claude:search" content="A one-tap cookie stacking game set in a bakery factory for Atul Bakery. A factory arm on an overhead rail slides each cookie across; tap to drop it on the tower. Whatever hangs over breaks off with crumbs. A measuring stick counts 2 m per cookie and the Leaning Tower of Pisa stands behind the tower at the same scale, with goal lines at 56 m and 84 m (1.5 times Pisa). Navy, yellow and pink illustrated look with ovens, a conveyor belt, sound effects and music made in code.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2A68; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #FFF1D6;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: none; overscroll-behavior: none;
+  }
+  #game { position: fixed; inset: 0; cursor: pointer; }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .hud {
+    position: absolute; left: 0; right: 0;
+    top: calc(env(safe-area-inset-top, 0px) + 14px);
+    text-align: center; pointer-events: none;
+  }
+  .hrow { line-height: 1; white-space: nowrap; }
+  #score {
+    display: inline-block;
+    font-size: 64px; font-weight: 900; font-style: italic; letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums; color: #FFF1D6;
+    text-shadow: 0 4px 0 #141C4D;
+    transition: transform .12s ease;
+  }
+  #score.bump { transform: scale(1.14); }
+  .unit { font-size: 28px; font-weight: 900; font-style: italic; color: #F6C744; margin-left: 4px; text-shadow: 0 3px 0 #141C4D; }
+  #best { margin-top: 6px; font-size: 13px; font-weight: 800; letter-spacing: .04em; color: rgba(255, 241, 214, .72); white-space: pre; }
+  .panel {
+    position: absolute; left: 50%; top: 42%;
+    transform: translate(-50%, -50%);
+    width: min(84vw, 330px); box-sizing: border-box;
+    padding: 22px 22px 22px; border-radius: 26px;
+    background: #FFF1D6; color: #1E2A68;
+    box-shadow: 0 10px 0 rgba(10, 16, 50, .35);
+    text-align: center; pointer-events: none;
+    transition: opacity .25s ease, transform .3s cubic-bezier(.2, 1.4, .4, 1);
+  }
+  .panel.hidden { opacity: 0; visibility: hidden; transform: translate(-50%, -42%) scale(.92); }
+  .kicker {
+    display: inline-block; padding: 5px 12px; border-radius: 99px;
+    background: #E33A6E; color: #FFF1D6; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+    transform: rotate(-2deg);
+  }
+  .panel h1 { margin: 12px 0 10px; font-size: 40px; font-weight: 900; font-style: italic; line-height: .92; text-transform: uppercase; color: #26357F; letter-spacing: -0.01em; }
+  .panel h1 span { color: #E33A6E; }
+  .panel p { margin: 0 0 14px; font-size: 15px; line-height: 1.4; color: #3A4580; }
+  .panel p b { color: #E33A6E; }
+  .panel .lbl { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #6B74A8; }
+  .panel .big { font-size: 60px; font-weight: 900; font-style: italic; line-height: 1; margin: 4px 0 10px; color: #26357F; }
+  .panel .big small { font-size: 28px; color: #E33A6E; margin-left: 4px; }
+  .pisa { margin: 0 0 12px; }
+  .bar { position: relative; height: 14px; border-radius: 99px; background: #E6D8BC; overflow: visible; }
+  .bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 99px; background: linear-gradient(90deg, #F6C744, #E33A6E); transition: width .9s cubic-bezier(.2, .9, .3, 1); }
+  .bar b { position: absolute; left: 66.67%; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; border-radius: 2px; background: #26357F; }
+  .bar em { position: absolute; left: 66.67%; top: 18px; transform: translateX(-50%); font-style: normal; font-size: 10px; font-weight: 800; letter-spacing: .08em; color: #26357F; }
+  #pisaText { margin-top: 22px; font-size: 14px; font-weight: 700; color: #26357F; }
+  .newbest { display: inline-block; margin: 2px 0 10px; padding: 4px 12px; border-radius: 99px;
+    background: #F6C744; color: #1E2A68; font-weight: 800; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+  .newbest.off { display: none; }
+  .go {
+    display: inline-block; margin-top: 4px; padding: 13px 26px; border-radius: 99px;
+    background: #E33A6E; color: #FFF1D6; font-weight: 900; font-size: 15px; letter-spacing: .1em; text-transform: uppercase;
+    box-shadow: 0 5px 0 #A3214B;
+    animation: pulse 1.2s ease-in-out infinite;
+  }
+  @keyframes pulse { 50% { transform: translateY(-2px) scale(1.05); } }
+  #mute {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 12px);
+    right: calc(env(safe-area-inset-right, 0px) + 12px);
+    width: 44px; height: 44px; border: 0; border-radius: 22px; padding: 0;
+    background: rgba(255, 241, 214, .16); color: #FFF1D6; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #mute svg { width: 22px; height: 22px; }
+  #mute .off { display: none; }
+  #mute.muted .on { display: none; }
+  #mute.muted .off { display: block; }
+</style>
+</head>
+<body>
+<div id="game">
+  <canvas id="canvas"></canvas>
+  <div class="hud">
+    <div class="hrow"><span id="score">2</span><span class="unit">m</span></div>
+    <div id="best">Best 2 m  ·  Pisa 56 m</div>
+  </div>
+  <div class="panel" id="startPanel">
+    <div class="kicker">Atul Bakery</div>
+    <h1>Cookie Tower <span>vs Pisa</span></h1>
+    <p>The Leaning Tower of Pisa is <b>56 m</b> tall. Every cookie you stack adds 2 m. Can you beat it?</p>
+    <p style="font-size:13px">Tap to drop each cookie. Whatever hangs over the edge breaks off.</p>
+    <div class="go">Tap to start</div>
+  </div>
+  <div class="panel hidden" id="overPanel">
+    <p class="lbl">Your cookie tower</p>
+    <div class="big"><span id="finalScore">0</span><small>m</small></div>
+    <div class="pisa">
+      <div class="bar"><i id="pisaFill"></i><b></b><em>PISA</em></div>
+      <div id="pisaText">0% of the Leaning Tower of Pisa</div>
+    </div>
+    <div class="newbest off" id="newBest">New best</div>
+    <p id="finalBest" style="margin-bottom:12px">Best 0 m</p>
+    <div class="go">Play again</div>
+  </div>
+  <button id="mute" type="button" aria-label="Sound and music on or off">
+    <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+    <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="m16 9 6 6"/><path d="m22 9-6 6"/></svg>
+  </button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- Settings ----------
+  var WORLD_W = 400;          // game area width in world units
+  var CENTER = WORLD_W / 2;
+  var T = 24;                 // cookie thickness (one layer)
+  var K = 0.36;               // camera tilt: how round the top of a cookie looks (1 = straight down)
+  var BASE_W = 220;           // starting cookie width
+  var AMP = 175;              // how far the cookie slides from the centre
+  var PERFECT_TOL = 5;        // landing this close counts as exact
+  var STREAK_TO_GROW = 3;     // exact landings in a row before the cookie grows
+  var GROW = 12;              // how much it grows each time
+  var GRAVITY = 1500;
+  // every layer is a different cookie (see typeFor)
+
+  // Atul Bakery and the Leaning Tower of Pisa
+  var M_PER = 2;              // every cookie adds 2 m to the tower
+  var PISA_M = 56;            // Leaning Tower of Pisa, in metres (28 cookies)
+  var ATUL_M = 84;            // 1.5 times Pisa, the claim on the factory display
+  var RAIL_Y = 140;           // factory rail, in screen pixels from the top
+  var NAVY = '#26357F', NAVY_D = '#1B2560', YELLOW = '#F6C744', PINK = '#E33A6E', CREAM = '#FFF1D6';
+  var FONT = 'system-ui, -apple-system, Roboto, "Segoe UI", sans-serif';
+
+  // Each cookie type: dough colours, how baked, the colour where it snaps,
+  // and its toppings (groups of bits: colours, count, size, height, stretch, shine).
+  // shine: 0 matte, 1 chocolate, 2 glossy (melted chocolate, jam)
+  var CHOC = ['#3B1D0E', '#46230F', '#33190B'];
+  var TYPES = [
+    { name: 'Choco chip',
+      dough: ['#F8E2AE', '#EFC37C', '#DDA055', '#BD7832', '#80461A'], bake: 0.18, inside: '#F6DCA4',
+      tops: [{ cols: CHOC, n: 12, r: [0.06, 0.11], h: [0.7, 1.3], melt: 0.35, shine: 1 }],
+      side: CHOC, crumbs: ['#E8AE62', '#F6D28F', '#B87533', '#3A1E10'], sugar: false, sparkle: 0.985, scallop: 0, cracks: [4, 3] },
+    { name: 'Coconut',
+      dough: ['#FBE6B4', '#F2CF89', '#E2AF60', '#C78A3C', '#92591F'], bake: 0.22, inside: '#F8E3B2',
+      tops: [{ cols: ['#FFFDF6', '#F8F1E0', '#FFF8EC', '#EBCF9A', '#E0B874'], n: 64, r: [0.05, 0.075], h: [0.45, 0.8], st: [2.4, 3.4], shine: 0, area: 0.72 }],
+      side: ['#FFFDF6', '#F3E6C8'], crumbs: ['#F2CF89', '#FFFDF6', '#C78A3C'], sugar: false, sparkle: 0.99, scallop: 0, cracks: [2, 2] },
+    { name: 'Double chocolate',
+      dough: ['#93613D', '#774728', '#61361C', '#4A2512', '#2E150A'], bake: 0.3, inside: '#A0704B',
+      tops: [{ cols: ['#1E0D05', '#26120A', '#1E0D05'], n: 10, r: [0.06, 0.11], h: [0.7, 1.3], melt: 0.35, shine: 1 },
+             { cols: ['#F2E4CC', '#FBF1DE'], n: 4, r: [0.06, 0.1], h: [0.8, 1.2], melt: 0.2, shine: 0 }],
+      side: ['#1E0D05'], crumbs: ['#68391F', '#7E4B2B', '#1F0D05'], sugar: false, sparkle: 0.992, scallop: 0, cracks: [7, 3] },
+    { name: 'Jam thumbprint',
+      dough: ['#FFF4D4', '#FAE3AE', '#F2CB85', '#DDA75C', '#B07732'], bake: 0.12, inside: '#FFF3D2', well: 3.6,
+      tops: [{ cols: ['#B4142C', '#C21B33', '#A31027'], n: 1, r: [0.3, 0.33], h: [1, 1], melt: 1, shine: 2, centre: true, smooth: true }],
+      side: null, crumbs: ['#F8DC9C', '#FFF0C4', '#DDB064', '#B4142C'], sugar: true, sparkle: 0.93, scallop: 0, cracks: [1, 2] },
+    { name: 'Oatmeal raisin',
+      dough: ['#F3DCA6', '#E6BF7E', '#D29E58', '#AE7837', '#77481C'], bake: 0.22, inside: '#EFD39C',
+      tops: [{ cols: ['#D9B77A', '#C9A064', '#E3C58C', '#BE935A'], n: 22, r: [0.07, 0.1], h: [0.35, 0.6], st: [1.5, 2], shine: 0 },
+             { cols: ['#3A1A1E', '#4A2228', '#2E1418'], n: 8, r: [0.055, 0.08], h: [0.9, 1.3], st: [1.1, 1.5], shine: 1 }],
+      side: ['#3A1A1E', '#E2C690'], crumbs: ['#E6BF7E', '#F5E6BF', '#AE7837', '#3A1A1E'], sugar: false, sparkle: 0.985, scallop: 0, cracks: [4, 3] },
+    { name: 'Butter',
+      dough: ['#FFF4D4', '#FAE3AE', '#F2CB85', '#DDA75C', '#B07732'], bake: 0.1, inside: '#FFF3D2',
+      tops: [], side: null, crumbs: ['#F8DC9C', '#FFF0C4', '#DDB064'], sugar: true, sparkle: 0.9, scallop: 0.045, cracks: [2, 2] },
+    { name: 'Sprinkles',
+      dough: ['#FFF3D6', '#F9E2B4', '#F0C98C', '#DCA764', '#B07A38'], bake: 0.1, inside: '#FFF2D4',
+      tops: [{ cols: ['#E33A6E', '#F6C744', '#3E7BD6', '#4DB36A', '#FFFFFF', '#F28C38', '#9B5BD4'], n: 52, r: [0.042, 0.052], h: [0.8, 1.1], st: [2.7, 3.2], shine: 1, area: 0.66 }],
+      side: ['#E33A6E', '#3E7BD6', '#F6C744', '#4DB36A'], crumbs: ['#F9E2B4', '#FFF3D6', '#E33A6E', '#3E7BD6', '#F6C744'], sugar: false, sparkle: 0.98, scallop: 0, cracks: [2, 2] },
+    { name: 'Red velvet',
+      dough: ['#D35A5C', '#BC3D42', '#A22F35', '#842329', '#5A151A'], bake: 0.3, inside: '#C24448',
+      tops: [{ cols: ['#F6EBD8', '#FFF4E2', '#EFE1C8'], n: 11, r: [0.06, 0.1], h: [0.8, 1.2], melt: 0.25, shine: 0 }],
+      side: ['#F6EBD8'], crumbs: ['#BC3D42', '#D35A5C', '#F6EBD8', '#842329'], sugar: false, sparkle: 0.985, scallop: 0, cracks: [6, 3] },
+    { name: 'Pistachio nankhatai',
+      dough: ['#FFF6DE', '#FBE8BE', '#F3D49A', '#E2B771', '#BE8A45'], bake: 0.06, inside: '#FFF3D6',
+      tops: [{ cols: ['#8DB04A', '#A6C25E', '#76973A', '#B5CF72'], n: 10, r: [0.07, 0.09], h: [0.9, 1.2], st: [2, 2.6], shine: 0, area: 0.2 },
+             { cols: ['#F2DDB4', '#E8CC98'], n: 4, r: [0.07, 0.085], h: [0.9, 1.1], st: [2, 2.4], shine: 0, area: 0.12 }],
+      side: null, crumbs: ['#FBE8BE', '#FFF6DE', '#E2B771', '#8DB04A'], sugar: false, sparkle: 0.975, scallop: 0, cracks: [8, 4] }
+  ];
+
+  // ---------- Elements ----------
+  var root = document.getElementById('game');
+  var canvas = document.getElementById('canvas');
+  var ctx = canvas.getContext('2d');
+  var scoreEl = document.getElementById('score');
+  var bestEl = document.getElementById('best');
+  var startPanel = document.getElementById('startPanel');
+  var overPanel = document.getElementById('overPanel');
+  var finalScoreEl = document.getElementById('finalScore');
+  var finalBestEl = document.getElementById('finalBest');
+  var newBestEl = document.getElementById('newBest');
+  var pisaFillEl = document.getElementById('pisaFill');
+  var pisaTextEl = document.getElementById('pisaText');
+  var muteBtn = document.getElementById('mute');
+
+  // ---------- Storage (safe inside app web views) ----------
+  var memStore = {};
+  function load(key) {
+    try { var v = window.localStorage.getItem(key); return v === null ? memStore[key] : v; }
+    catch (e) { return memStore[key]; }
+  }
+  function save(key, val) {
+    memStore[key] = String(val);
+    try { window.localStorage.setItem(key, String(val)); } catch (e) {}
+  }
+
+  // ---------- Helpers ----------
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      var t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+  function now() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  // Every layer gets a different cookie: the types are shuffled like a deck,
+  // all of them come up before any repeats, and two in a row are never the same.
+  var typeSeq = [];
+  function typeFor(layer) {
+    if (layer === 0) return 0;               // the plate cookie is always choco chip
+    if (typeSeq.length === 0) typeSeq.push(0);
+    while (typeSeq.length <= layer) {
+      var bag = [], i, j, tmp;
+      for (i = 0; i < TYPES.length; i++) bag.push(i);
+      for (i = bag.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); tmp = bag[i]; bag[i] = bag[j]; bag[j] = tmp; }
+      var last = typeSeq[typeSeq.length - 1];
+      if (bag[0] === last) { tmp = bag[0]; bag[0] = bag[1]; bag[1] = tmp; }
+      for (i = 0; i < bag.length; i++) typeSeq.push(bag[i]);
+    }
+    return typeSeq[layer];
+  }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function mixColor(c1, c2, t) {
+    var a = parseInt(c1.slice(1), 16), b = parseInt(c2.slice(1), 16);
+    var r = Math.round(lerp(a >> 16, b >> 16, t));
+    var g = Math.round(lerp((a >> 8) & 255, (b >> 8) & 255, t));
+    var bl = Math.round(lerp(a & 255, b & 255, t));
+    return 'rgb(' + r + ',' + g + ',' + bl + ')';
+  }
+
+  // ---------- Cookies ----------
+  // A cookie is a round disc (centre cx, radius R). When part of it breaks off,
+  // only the piece between x and x + w is kept; the rest of the circle is gone.
+  // Each cookie is painted once, pixel by pixel, into its own small picture
+  // (domed top, golden rim, cracks, raised chips), and that picture is reused
+  // every frame.
+  var STEPS = 56;
+  var RN = 110;              // cookie size the top texture is designed for
+  var TEX = 320;             // texture size (pixels) for the top of a cookie
+  var TEXR = 1.08;           // the texture spans -TEXR..TEXR, where 1 is the edge of the top
+  var DOME = 3.2;            // how far the middle of a cookie bulges up
+  var AMB = 0.5, DIF = 0.6;  // soft light all round + light from the upper left
+  var ET = 720;              // steps in the table of edge bumps
+  var LX, LY, LZ, HX, HY, HZ;
+  (function () {
+    var lx = -0.45, ly = 0.32, lz = 0.85, l = Math.sqrt(lx * lx + ly * ly + lz * lz);
+    LX = lx / l; LY = ly / l; LZ = lz / l;
+    var hx = LX, hy = LY + 0.93, hz = LZ + 0.36, h = Math.sqrt(hx * hx + hy * hy + hz * hz);
+    HX = hx / h; HY = hy / h; HZ = hz / h;
+  })();
+
+  function hexRgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255]; }
+  TYPES.forEach(function (t) {
+    t.rampRgb = t.dough.map(hexRgb);
+    t.tops.forEach(function (g) { g.rgb = g.cols.map(hexRgb); });
+    t.sideRgb = t.side ? t.side.map(hexRgb) : null;
+    t.bit = t.tops.length ? t.tops[t.tops.length - 1].cols[0] : null;
+    var ins = hexRgb(t.inside);
+    t.insideClear = 'rgba(' + ins[0] + ',' + ins[1] + ',' + ins[2] + ',0)';
+  });
+  function ramp(rp, b, out) {
+    if (b < 0) b = 0; else if (b > 1) b = 1;
+    var f = b * (rp.length - 1), i = Math.min(rp.length - 2, f | 0), t = f - i, a = rp[i], c = rp[i + 1];
+    out[0] = a[0] + (c[0] - a[0]) * t; out[1] = a[1] + (c[1] - a[1]) * t; out[2] = a[2] + (c[2] - a[2]) * t;
+  }
+  function smooth(e0, e1, x) { var t = (x - e0) / (e1 - e0); t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }
+
+  // soft random patterns (made once): big lumps and fine crumb grain
+  var NS = 256;
+  function makeTile(seed, cells, octaves) {
+    var rng = mulberry32(seed), out = new Float32Array(NS * NS), amp = 1, i, x, y, o, lo = 1e9, hi = -1e9;
+    for (o = 0; o < octaves; o++, cells *= 2, amp *= 0.55) {
+      var g = new Float32Array(cells * cells), step = NS / cells;
+      for (i = 0; i < g.length; i++) g[i] = rng();
+      for (y = 0; y < NS; y++) {
+        var fy = y / step, iy = fy | 0, ty = fy - iy, y1 = (iy + 1) % cells;
+        ty = ty * ty * (3 - 2 * ty);
+        for (x = 0; x < NS; x++) {
+          var fx = x / step, ix = fx | 0, tx = fx - ix, x1 = (ix + 1) % cells;
+          tx = tx * tx * (3 - 2 * tx);
+          var a = g[iy * cells + ix], b = g[iy * cells + x1], c = g[y1 * cells + ix], d = g[y1 * cells + x1];
+          var top = a + (b - a) * tx, bot = c + (d - c) * tx;
+          out[y * NS + x] += amp * (top + (bot - top) * ty);
+        }
+      }
+    }
+    for (i = 0; i < out.length; i++) { if (out[i] < lo) lo = out[i]; if (out[i] > hi) hi = out[i]; }
+    for (i = 0; i < out.length; i++) out[i] = (out[i] - lo) / (hi - lo);
+    return out;
+  }
+  var LUMP = makeTile(11, 4, 4), GRAIN = makeTile(23, 32, 3);
+  function nz(tl, x, y) {
+    x += 2048; y += 2048;
+    var ix = x | 0, iy = y | 0, tx = x - ix, ty = y - iy;
+    ix &= 255; iy &= 255;
+    var ix1 = (ix + 1) & 255, iy1 = (iy + 1) & 255;
+    var a = tl[iy * NS + ix], b = tl[iy * NS + ix1], c = tl[iy1 * NS + ix], d = tl[iy1 * NS + ix1];
+    return a + (b - a) * tx + (c - a + (d - c - b + a) * tx) * ty;
+  }
+  var RAND = (function () { var r = mulberry32(5), a = new Float32Array(NS * NS); for (var i = 0; i < a.length; i++) a[i] = r(); return a; })();
+  function hash(x, y) { return RAND[((y & 255) << 8) | (x & 255)]; }
+  // colour ramps as quick lookup tables (256 steps)
+  function rampTable(rp) {
+    var tb = new Float32Array(256 * 3), c = [0, 0, 0];
+    for (var i = 0; i < 256; i++) { ramp(rp, i / 255, c); tb[i * 3] = c[0]; tb[i * 3 + 1] = c[1]; tb[i * 3 + 2] = c[2]; }
+    return tb;
+  }
+  TYPES.forEach(function (t) { t.rampTab = rampTable(t.rampRgb); });
+  function rampIdx(b) { b = b < 0 ? 0 : b > 1 ? 1 : b; return ((b * 255 + 0.5) | 0) * 3; }
+
+  // the slightly uneven edge, as a table: 1 = the cookie's radius
+  function edgeTable(c) {
+    var tb = new Float32Array(ET + 1), t = TYPES[c.type], w = c.wob;
+    for (var i = 0; i <= ET; i++) {
+      var a = i / ET * Math.PI * 2;
+      var r = 1 + 0.022 * Math.sin(3 * a + w[0]) + 0.016 * Math.sin(5 * a + w[1]) + 0.01 * Math.sin(11 * a + w[2]);
+      if (t.scallop) r += t.scallop * (Math.abs(Math.sin(a * 7)) - 0.6);
+      tb[i] = r;
+    }
+    return tb;
+  }
+  var ETK = ET / 6.283185307;
+  function eAt(tb, a) {
+    var f = a * ETK;
+    if (f < 0 || f >= ET) { f = f % ET; if (f < 0) f += ET; }
+    var i = f | 0; return tb[i] + (tb[i + 1] - tb[i]) * (f - i);
+  }
+  function edgeR(c, a) { return c.R * eAt(c.et, a); }
+
+  // everything about a cookie's look that comes from its seed
+  function decorate(c) {
+    var rng = mulberry32(c.seed), t = TYPES[c.type], i, j, a, d, n;
+    c.wob = [rng() * 6.28, rng() * 6.28, rng() * 6.28];
+    c.et = edgeTable(c);
+    c.nx = rng() * NS; c.ny = rng() * NS;
+    c.chips = []; c.cracks = []; c.sideChips = [];
+    t.tops.forEach(function (g) {
+      var lim = g.area || 0.6;
+      for (i = 0; i < g.n; i++) {
+        if (g.centre) { a = (rng() - 0.5) * 0.04; d = (rng() - 0.5) * 0.04; }
+        else { do { a = rng() * 2 - 1; d = rng() * 2 - 1; } while (a * a + d * d > lim); }
+        var pts = [];
+        for (j = 0; j < 7; j++) pts.push(g.smooth ? 0.95 + rng() * 0.1 : 0.75 + rng() * 0.45);
+        var ci = Math.floor(rng() * g.cols.length);
+        c.chips.push({ u: a, v: d, r: g.r[0] + rng() * (g.r[1] - g.r[0]), pts: pts, rot: rng() * 6.28,
+          col: g.rgb[ci], shine: g.shine, melt: rng() < (g.melt || 0), h: g.h[0] + rng() * (g.h[1] - g.h[0]),
+          st: g.st ? g.st[0] + rng() * (g.st[1] - g.st[0]) : 1 });
+      }
+    });
+    if (t.sideRgb) {
+      n = 4 + Math.floor(rng() * 3);
+      for (i = 0; i < n; i++) c.sideChips.push({ a: 0.2 + rng() * 2.75, h: 0.25 + rng() * 0.5, s: 2.6 + rng() * 2.6,
+        col: t.sideRgb[Math.floor(rng() * t.sideRgb.length)] });
+    }
+    // cracks in the baked top, some with a small branch
+    n = t.cracks[0] + Math.floor(rng() * t.cracks[1]);
+    for (i = 0; i < n; i++) {
+      var ang = rng() * 6.28, r0 = (t.well ? 0.42 : 0.08) + rng() * (t.well ? 0.3 : 0.55), x = Math.cos(ang) * r0, y = Math.sin(ang) * r0;
+      var dir = ang + (rng() < 0.5 ? 1.57 : 0) + (rng() - 0.5) * 0.9, len = 0.22 + rng() * 0.32, w = 0.012 + rng() * 0.016, m = 7;
+      var line = [[x, y, w * 0.25]];
+      for (j = 1; j <= m; j++) {
+        dir += (rng() - 0.5) * 0.9;
+        x += Math.cos(dir) * len / m; y += Math.sin(dir) * len / m;
+        if (x * x + y * y > 0.78) break;
+        line.push([x, y, w * (0.3 + 0.7 * Math.sin(Math.PI * j / m))]);
+      }
+      if (line.length > 1) c.cracks.push(line);
+      if (line.length > 4 && rng() < 0.55) {
+        var b0 = line[2], bx = b0[0], by = b0[1], bd = dir + (rng() < 0.5 ? 1 : -1) * (0.8 + rng() * 0.6), br = [[bx, by, b0[2]]];
+        for (j = 1; j <= 3; j++) {
+          bd += (rng() - 0.5) * 0.8;
+          bx += Math.cos(bd) * len / m; by += Math.sin(bd) * len / m;
+          if (bx * bx + by * by > 0.78) break;
+          br.push([bx, by, w * 0.55 * (1 - j / 4)]);
+        }
+        if (br.length > 1) c.cracks.push(br);
+      }
+    }
+    c.jagL = []; c.jagR = [];
+    for (i = 0; i < 9; i++) { c.jagL.push((rng() - 0.5) * 7); c.jagR.push((rng() - 0.5) * 7); }
+  }
+
+  // Paint one cookie's look, in small steps so the game keeps running smoothly:
+  // the top seen from straight above (with light and shade), and the side,
+  // unrolled into a strip. Both depend only on the cookie's seed and type.
+  var RING = 0.075, SHD = 4.5;          // rounded shoulder at the edge of the top
+  var SW = 512, SS = 3.2, OV = 2;       // side strip: columns, pixels per unit of height, overlap under the top
+  var bufPool = [];
+  function bakeState(c) {
+    var n2 = TEX * TEX, B = bufPool.pop();
+    if (!B) B = { H: new Float32Array(n2), CR: new Float32Array(n2), CH: new Float32Array(n2), SH: new Float32Array(n2),
+      CI: new Int16Array(n2), LU: new Float32Array(n2), GR: new Float32Array(n2), Q: new Float32Array(n2) };
+    B.CR.fill(0); B.CH.fill(0); B.SH.fill(0);
+    B.c = c; B.t = TYPES[c.type]; B.N = TEX; B.px = 2 * TEXR / TEX; B.wu = 2 * TEXR / TEX * RN;
+    return B;
+  }
+  // height: gentle dome + lumps + fine crumb + rounded shoulder
+  function bakeHeight(B, ya, yb) {
+    var c = B.c, N = B.N, px = B.px, H = B.H, Q = B.Q, LU = B.LU, GR = B.GR, CI = B.CI, et = c.et, nx = c.nx, ny = c.ny, em = 0;
+    for (var k = 0; k < ET; k++) em += et[k];
+    em /= ET;
+    for (var y = ya; y < yb; y++) {
+      var v = -TEXR + (y + 0.5) * px;
+      for (var x = 0; x < N; x++) {
+        var u = -TEXR + (x + 0.5) * px, i = y * N + x, rr2 = u * u + v * v;
+        if (rr2 > 1.3) { Q[i] = 2; CI[i] = -1; continue; }
+        var q = Math.sqrt(rr2) / (rr2 < 0.64 ? em : eAt(et, Math.atan2(v, u))), qq = q < 1 ? q : 1;
+        var lu = nz(LUMP, u * 64 + nx, v * 64 + ny), gr = nz(GRAIN, u * 200 + nx, v * 200 + ny);
+        Q[i] = q; LU[i] = lu; GR[i] = gr; CI[i] = -1;
+        var hv = DOME * (1 - qq * qq) + 2.4 * (lu - 0.5) + 0.5 * (gr - 0.5);
+        if (B.t.well && q < 0.42) hv -= B.t.well * smooth(0.42, 0.28, q);
+        if (q > 1 - RING) { var f = (q - 1 + RING) / RING; hv -= SHD * (1 - Math.sqrt(f < 1 ? 1 - f * f : 0)); }
+        H[i] = hv;
+      }
+    }
+  }
+  function bakeCrack(B, L) {
+    var N = B.N, px = B.px, CR = B.CR, GR = B.GR, H = B.H;
+    for (var j = 0; j + 1 < L.length; j++) {
+      var ax = L[j][0], ay = L[j][1], aw = L[j][2], bx = L[j + 1][0], by = L[j + 1][1], bw = L[j + 1][2];
+      var mw = Math.max(aw, bw) * 1.7;
+      var x0 = Math.max(0, Math.floor((Math.min(ax, bx) - mw + TEXR) / px)), x1 = Math.min(N - 1, Math.ceil((Math.max(ax, bx) + mw + TEXR) / px));
+      var y0 = Math.max(0, Math.floor((Math.min(ay, by) - mw + TEXR) / px)), y1 = Math.min(N - 1, Math.ceil((Math.max(ay, by) + mw + TEXR) / px));
+      var dx = bx - ax, dy = by - ay, dd = dx * dx + dy * dy || 1e-9;
+      for (var y = y0; y <= y1; y++) {
+        var v = -TEXR + (y + 0.5) * px;
+        for (var x = x0; x <= x1; x++) {
+          var u = -TEXR + (x + 0.5) * px, i = y * N + x;
+          var tt = ((u - ax) * dx + (v - ay) * dy) / dd; tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+          var ex = ax + dx * tt - u, ey = ay + dy * tt - v, dist = Math.sqrt(ex * ex + ey * ey);
+          var w = (aw + (bw - aw) * tt) * (0.95 + 0.7 * GR[i]);
+          if (dist < w) { var sv = 1 - (dist / w) * (dist / w); if (sv > CR[i]) { H[i] -= 1.6 * (sv - CR[i]); CR[i] = sv; } }
+        }
+      }
+    }
+  }
+  // a chocolate chip sitting on (and a little in) the dough, with its shadow
+  function bakeChip(B, k) {
+    var N = B.N, px = B.px, H = B.H, CR = B.CR, CH = B.CH, CI = B.CI, SH = B.SH, GR = B.GR, p = B.c.chips[k];
+    var shx = -LX, shy = -LY, shl = Math.sqrt(shx * shx + shy * shy); shx /= shl; shy /= shl;
+    var rr0 = p.r * (p.melt && p.shine < 2 ? 1.3 : 1), reach = rr0 * 1.6 + 0.03, ox = shx * rr0 * 0.35, oy = shy * rr0 * 0.35;
+    var pc = Math.cos(p.rot), ps = Math.sin(p.rot), hs = p.st > 1 ? 1.6 / (1 + 0.6 * p.st) : 1;
+    var x0 = Math.max(0, Math.floor((p.u - reach + TEXR) / px)), x1 = Math.min(N - 1, Math.ceil((p.u + reach + TEXR) / px));
+    var y0 = Math.max(0, Math.floor((p.v - reach + TEXR) / px)), y1 = Math.min(N - 1, Math.ceil((p.v + reach + TEXR) / px));
+    for (var y = y0; y <= y1; y++) {
+      var v = -TEXR + (y + 0.5) * px;
+      for (var x = x0; x <= x1; x++) {
+        var u = -TEXR + (x + 0.5) * px, i = y * N + x;
+        var cdx = u - p.u, cdy = v - p.v;
+        if (cdx * cdx + cdy * cdy > reach * reach) continue;
+        var lx = cdx * pc + cdy * ps, ly = (cdy * pc - cdx * ps) * p.st, cd = Math.sqrt(lx * lx + ly * ly);
+        var fa = Math.atan2(ly, lx) * 1.1140846 + 21, fi = fa | 0, ft = fa - fi;
+        ft = ft * ft * (3 - 2 * ft);
+        var pa = p.pts[fi % 7], pb = p.pts[(fi + 1) % 7];
+        var rr = rr0 * (pa + (pb - pa) * ft) * (0.9 + 0.2 * GR[i]);
+        var cov = (rr - cd) / px + 0.5; cov = cov < 0 ? 0 : cov > 1 ? 1 : cov;
+        if (cov > 0) {
+          var hh = 1 - (cd / rr) * (cd / rr); if (hh < 0) hh = 0;
+          var hgt = p.melt ? (p.shine === 2 ? 2.6 : 1.2) * Math.pow(hh, 0.3) : 3.4 * p.h * hs * Math.sqrt(hh);
+          H[i] += hgt * cov;
+          CR[i] *= 1 - cov;
+          if (cov > CH[i]) { CH[i] = cov; CI[i] = k; }
+        }
+        var sdx = cdx - ox, sdy = cdy - oy, slx = sdx * pc + sdy * ps, sly = (sdy * pc - sdx * ps) * p.st, sd = Math.sqrt(slx * slx + sly * sly);
+        var sh = 1 - (sd - rr0 * 0.75) / (rr0 * 0.7); sh = sh < 0 ? 0 : sh > 1 ? 0.32 : sh * 0.32;
+        if (sh > SH[i]) SH[i] = sh;
+      }
+    }
+  }
+  // light and colour of the top
+  function bakeShade(B, out, ya, yb) {
+    var c = B.c, t = B.t, N = B.N, wu = B.wu, H = B.H, CR = B.CR, CH = B.CH, CI = B.CI, SH = B.SH, LU = B.LU, GR = B.GR, Q = B.Q;
+    var rt = t.rampTab, nxi = c.nx | 0, nyi = c.ny | 0, edgeK = N / (2 * TEXR), sm = t.sugar ? 0.55 : 0.3, sparkle = t.sparkle;
+    for (var y = ya; y < yb; y++) {
+      for (var x = 0; x < N; x++) {
+        var i = y * N + x, q2 = Q[i], o = i * 4;
+        if (q2 > 1.06) continue;
+        var xm = x > 0 ? i - 1 : i, xp = x < N - 1 ? i + 1 : i, ym = y > 0 ? i - N : i, yp = y < N - 1 ? i + N : i;
+        var gx = (H[xp] - H[xm]) / ((xp - xm) * wu), gy = (H[yp] - H[ym]) / (((yp - ym) / N) * wu);
+        var nl = Math.sqrt(gx * gx + gy * gy + 1), nx = -gx / nl, ny = -gy / nl, nzv = 1 / nl;
+        var dif = nx * LX + ny * LY + nzv * LZ; if (dif < 0) dif = 0;
+        var spe = nx * HX + ny * HY + nzv * HZ; if (spe < 0) spe = 0;
+        var cr = CR[i], ch = CH[i], qq2 = q2 < 1 ? q2 : 1;
+        var rim = qq2 < 0.5 ? 0 : (qq2 - 0.5) * 2; rim = rim * rim * (3 - 2 * rim);
+        var ri = rampIdx(t.bake + 0.52 * rim + 0.3 * (LU[i] - 0.5) + 0.12 * (GR[i] - 0.5) - 0.12 * cr);
+        var shade = AMB + DIF * dif, dk = 0.55 * cr * cr + SH[i] * (1 - ch);   // warm brown shade in cracks and under chips
+        var r = rt[ri] * shade * (1 - 0.5 * dk), g = rt[ri + 1] * shade * (1 - 0.7 * dk), bl = rt[ri + 2] * shade * (1 - 0.9 * dk);
+        var s2 = spe * spe, s4 = s2 * s2, s8 = s4 * s4;
+        var hl = 0.06 * s8 * s2;
+        if (RAND[(((y + nyi) & 255) << 8) | ((x + nxi) & 255)] > sparkle) {   // sugar crystals catching the light
+          r += (255 - r) * sm; g += (250 - g) * sm; bl += (238 - bl) * sm; hl += t.sugar ? 0.25 : 0.1;
+        }
+        r += 255 * hl; g += 248 * hl; bl += 235 * hl;
+        if (ch > 0) {
+          var cp = c.chips[CI[i]], cc = cp.col, cs = AMB + DIF * dif;
+          var s16 = s8 * s8, s24 = s16 * s8;
+          var gl = cp.shine === 0 ? 0.18 * s8 * s4 : (cp.shine === 2 ? 1.1 * s24 * s16 * s4 + 0.25 * s4 * spe + 0.06 * spe : (cp.melt ? 0.95 * s24 * s16 * s4 * s2 + 0.14 * s4 * spe : 0.55 * s16 + 0.08 * s4));
+          r += (cc[0] * cs + 255 * gl - r) * ch; g += (cc[1] * cs + 245 * gl - g) * ch; bl += (cc[2] * cs + 235 * gl - bl) * ch;
+        }
+        var ec = (1 - q2) * edgeK + 0.5;
+        out[o] = r; out[o + 1] = g; out[o + 2] = bl; out[o + 3] = ec < 0 ? 0 : ec > 1 ? 255 : ec * 255;
+      }
+    }
+  }
+  // the side, unrolled: one column per point along the front edge, rows going down
+  function stripState(c) {
+    var et = c.et, i, j, emax = 0, emean = 0, Hs = 7;
+    for (i = 0; i < ET; i++) { emean += et[i]; if (et[i] > emax) emax = et[i]; }
+    emean /= ET;
+    var SHt = Math.ceil((T + OV) * SS);
+    var S = { c: c, t: TYPES[c.type], su: emax + 0.01, emax: emax, emean: emean, h: SHt, w: SW, Hs: Hs,
+      data: new Uint8ClampedArray(SW * SHt * 4), ey: new Float32Array(SW),
+      nr: new Float32Array(SHt), nz: new Float32Array(SHt), b: new Float32Array(SHt), z: new Float32Array(SHt), ao: new Float32Array(SHt) };
+    for (j = 0; j < SHt; j++) {
+      var z = (j + 0.5) / SS - OV, al, ss;
+      S.z[j] = z;
+      if (z < Hs) {
+        al = Math.PI / 2 * Math.min(1, Math.max(0, 0.3 + 0.7 * z / Hs));
+        S.nr[j] = Math.sin(al); S.nz[j] = Math.cos(al); S.b[j] = 0.72 + 0.06 * Math.max(0, z) / Hs; S.ao[j] = 1;
+      } else {
+        ss = (z - Hs) / (T - Hs); if (ss > 1) ss = 1;
+        var nl = Math.sqrt(1 + 0.0144 * ss * ss);
+        S.nr[j] = 1 / nl; S.nz[j] = -0.12 * ss / nl; S.b[j] = 0.62 + 0.3 * ss * ss;
+        S.ao[j] = ss > 0.7 ? 1 - 0.45 * ((ss - 0.7) / 0.3) * ((ss - 0.7) / 0.3) : 1;
+      }
+    }
+    return S;
+  }
+  function bakeStrip(S, xa, xb) {
+    var c = S.c, t = S.t, et = c.et, rt = t.rampTab, sd = S.data, SHt = S.h, Hs = S.Hs, su = S.su, cnx = c.nx, cny = c.ny;
+    for (var x = xa; x < xb; x++) {
+      var u = -su + (x + 0.5) / SW * 2 * su;
+      var esd = eAt(et, u > 0 ? 0 : Math.PI), colCov = (esd - Math.abs(u)) * RN * SS + 0.5;
+      if (colCov <= 0) continue; if (colCov > 1) colCov = 1;
+      var th = Math.acos(Math.max(-1, Math.min(1, u / S.emean)));
+      for (var k = 0; k < 3; k++) th = Math.acos(Math.max(-1, Math.min(1, u / eAt(et, th))));
+      var ee = eAt(et, th), cth = Math.cos(th), sth = Math.sin(th), arc = th * RN * ee;
+      S.ey[x] = ee * sth;
+      for (var j = 0; j < SHt; j++) {
+        var nr = S.nr[j], snx = nr * cth, sny = nr * sth, snz = S.nz[j], zz = S.z[j];
+        var dif = snx * LX + sny * LY + snz * LZ; if (dif < 0) dif = 0;
+        var spe = snx * HX + sny * HY + snz * HZ; if (spe < 0) spe = 0;
+        var gr = nz(GRAIN, arc * 1.8 + cnx, zz * 1.8 + cny), lu = nz(LUMP, arc * 0.6 + cny, zz * 0.6 + cnx);
+        var ri = rampIdx(S.b[j] + 0.22 * (lu - 0.5) + 0.14 * (gr - 0.5));
+        var shade = (AMB + DIF * dif) * (0.84 + 0.32 * gr) * S.ao[j];
+        var p2 = spe * spe, p4 = p2 * p2, hl = 0.05 * p4 * p4 * p2 * 255;
+        var R2 = rt[ri] * shade + hl, G2 = rt[ri + 1] * shade + hl, B2 = rt[ri + 2] * shade + hl;
+        if (c.sideChips.length) {
+          for (var m = 0; m < c.sideChips.length; m++) {
+            var sp = c.sideChips[m], da = th - sp.a;
+            if ((da < 0 ? -da : da) * RN * ee > sp.s) continue;
+            var axx = da * RN * ee / sp.s, azz = (zz - Hs - (T - Hs) * sp.h) / sp.s, dd = axx * axx + azz * azz * 1.3;
+            if (dd < 1) {
+              var cc = sp.col, cs = 0.8 + 0.3 * (1 - dd), mix = Math.min(1, (1 - dd) * 4);
+              var spot = 1 - ((axx + 0.35) * (axx + 0.35) + (azz + 0.4) * (azz + 0.4)) / 0.12, h2 = spot > 0 ? spot * 150 : 0;
+              R2 += (cc[0] * cs + h2 - R2) * mix; G2 += (cc[1] * cs + h2 - G2) * mix; B2 += (cc[2] * cs + h2 - B2) * mix;
+            }
+          }
+        }
+        var so = (j * SW + x) * 4;
+        sd[so] = R2; sd[so + 1] = G2; sd[so + 2] = B2; sd[so + 3] = 255 * colCov;
+      }
+    }
+  }
+  // all of it, a slice at a time
+  function* bakeGen(c) {
+    var B = bakeState(c), N = B.N, y, k;
+    for (y = 0; y < N; y += 30) { bakeHeight(B, y, Math.min(N, y + 30)); yield; }
+    for (k = 0; k < c.cracks.length; k++) { bakeCrack(B, c.cracks[k]); if (k % 3 === 2) yield; }
+    for (k = 0; k < B.H.length; k++) B.H[k] -= 2.2 * B.CR[k];
+    for (k = 0; k < c.chips.length; k++) { bakeChip(B, k); if (k % 4 === 3) yield; }
+    var out = new Uint8ClampedArray(N * N * 4);
+    for (y = 0; y < N; y += 24) { bakeShade(B, out, y, Math.min(N, y + 24)); yield; }
+    var tcv = document.createElement('canvas');
+    tcv.width = N; tcv.height = N;
+    var tctx = tcv.getContext('2d'), timg = tctx.createImageData(N, N);
+    timg.data.set(out);
+    tctx.putImageData(timg, 0, 0);
+    c.tex = { cv: tcv, n: N };
+    B.c = null; bufPool.push(B);
+    yield;
+    var S = stripState(c);
+    for (k = 0; k < SW; k += 128) { bakeStrip(S, k, Math.min(SW, k + 128)); yield; }
+    c.strip = { data: S.data, w: SW, h: S.h, su: S.su, emax: S.emax, ey: S.ey };
+  }
+
+  // the side of one cookie at its size on screen: the strip bent along the front edge
+  function spriteScale() { return Math.min(3, s * dpr); }
+  function buildSide(c, sc) {
+    var st = c.strip, R = c.R, sd = st.data, SWd = st.w, SHt = st.h;
+    var x0 = -(st.emax * R + 1), W = Math.max(2, Math.ceil(-2 * x0 * sc));
+    var y0 = -OV - 1, y1 = st.emax * R * K + T + 2, Hh = Math.max(2, Math.ceil((y1 - y0) * sc));
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = Hh;
+    var cx2 = cv.getContext('2d'), img = cx2.createImageData(W, Hh), d = img.data;
+    for (var px = 0; px < W; px++) {
+      var u = (x0 + (px + 0.5) / sc) / R, fc = (u + st.su) / (2 * st.su) * SWd - 0.5;
+      if (fc < 0 || fc > SWd - 1) continue;
+      var c0 = fc | 0, c1 = c0 < SWd - 1 ? c0 + 1 : c0, tc = fc - c0;
+      var ye = R * K * (st.ey[c0] + (st.ey[c1] - st.ey[c0]) * tc);
+      var pa = Math.max(0, Math.floor((ye - OV - y0) * sc)), pb = Math.min(Hh - 1, Math.ceil((ye + T - y0) * sc));
+      for (var py = pa; py <= pb; py++) {
+        var fr = ((y0 + (py + 0.5) / sc) - ye + OV) * SS - 0.5;
+        if (fr < -0.5 || fr > SHt - 0.5) continue;
+        var cov = 1;
+        if (fr < 0) { cov = fr + 0.5; fr = 0; }
+        if (fr > SHt - 1) { cov = SHt - 0.5 - fr; fr = SHt - 1; }
+        var r0 = fr | 0, r1 = r0 < SHt - 1 ? r0 + 1 : r0, tr = fr - r0;
+        var a = (r0 * SWd + c0) * 4, b = (r0 * SWd + c1) * 4, e = (r1 * SWd + c0) * 4, f = (r1 * SWd + c1) * 4;
+        var w0 = (1 - tc) * (1 - tr), w1 = tc * (1 - tr), w2 = (1 - tc) * tr, w3 = tc * tr, o = (py * W + px) * 4;
+        d[o] = sd[a] * w0 + sd[b] * w1 + sd[e] * w2 + sd[f] * w3;
+        d[o + 1] = sd[a + 1] * w0 + sd[b + 1] * w1 + sd[e + 1] * w2 + sd[f + 1] * w3;
+        d[o + 2] = sd[a + 2] * w0 + sd[b + 2] * w1 + sd[e + 2] * w2 + sd[f + 2] * w3;
+        d[o + 3] = (sd[a + 3] * w0 + sd[b + 3] * w1 + sd[e + 3] * w2 + sd[f + 3] * w3) * cov;
+      }
+    }
+    cx2.putImageData(img, 0, 0);
+    return { cv: cv, x0: x0, y0: y0, w: W / sc, h: Hh / sc, sc: sc, R: R };
+  }
+
+  function bakeNow(c) { var it = bakeGen(c); while (!it.next().done) {} }
+
+  // the next two cookies' looks are painted a little at a time while the current one slides
+  var jobs = [];
+  function startPrebake(layer) {
+    for (var L = layer; L < layer + 2; L++) {
+      var have = false;
+      for (var i = 0; i < jobs.length; i++) if (jobs[i].layer === L) have = true;
+      if (have) continue;
+      var c = { layer: L, type: typeFor(L), seed: (Math.random() * 1e9) | 0, R: RN, cutL: false, cutR: false };
+      decorate(c);
+      jobs.push({ layer: L, c: c, it: bakeGen(c), done: false });
+    }
+  }
+  function runJob(ms) {
+    var t0 = now();
+    for (var i = 0; i < jobs.length; i++) {
+      var jb = jobs[i];
+      while (!jb.done) {
+        if (jb.it.next().done) jb.done = true;
+        if (now() - t0 > ms) return;
+      }
+    }
+  }
+  function makeCookie(layer, cx, R) {
+    var c = null, i;
+    for (i = 0; i < jobs.length; i++) if (jobs[i].layer === layer) { c = jobs[i]; jobs.splice(i, 1); break; }
+    if (c) {
+      while (!c.done) { if (c.it.next().done) c.done = true; }
+      c = c.c;
+    } else {
+      c = { layer: layer, type: typeFor(layer), seed: (Math.random() * 1e9) | 0, cutL: false, cutR: false };
+      decorate(c);
+      bakeNow(c);
+    }
+    c.cx = cx; c.R = R; c.x = cx - R; c.w = R * 2;
+    return c;
+  }
+  function pieceOf(c, x, w) {
+    var p = {}, k;
+    for (k in c) p[k] = c[k];
+    p.x = x; p.w = w;
+    return p;
+  }
+
+  // the jagged line where a cookie snapped, from top to bottom
+  function jagY(c, yt, i, n) { return lerp(yt - c.R * K - 4, yt + T + c.R * K, i / n); }
+
+  // the part of the screen this piece keeps, with a jagged line where it broke
+  function keepArea(c, ox, yt) {
+    var x0 = c.x + ox, x1 = c.x + c.w + ox, top = yt - c.R * K - 14, bot = yt + T + c.R * K + 14, i, n;
+    ctx.beginPath();
+    ctx.moveTo(c.cutL ? x0 : x0 - 20, top);
+    ctx.lineTo(c.cutR ? x1 : x1 + 20, top);
+    if (c.cutR) {
+      n = c.jagR.length;
+      for (i = 0; i <= n; i++) ctx.lineTo(x1 + (i === 0 || i === n ? 0 : c.jagR[i - 1]), jagY(c, yt, i, n));
+    }
+    ctx.lineTo(c.cutR ? x1 : x1 + 20, bot);
+    ctx.lineTo(c.cutL ? x0 : x0 - 20, bot);
+    if (c.cutL) {
+      n = c.jagL.length;
+      for (i = n; i >= 0; i--) ctx.lineTo(x0 + (i === 0 || i === n ? 0 : c.jagL[i - 1]), jagY(c, yt, i, n));
+    }
+    ctx.closePath();
+  }
+
+  function topOutline(c, cx, yt) {
+    ctx.beginPath();
+    for (var i = 0; i <= STEPS; i++) {
+      var a = i / STEPS * Math.PI * 2, r = edgeR(c, a);
+      ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, yt + Math.sin(a) * r * K);
+    }
+    ctx.closePath();
+  }
+
+  // whole outline of the cookie (top and side together)
+  function silhouette(c, cx, yt) {
+    var i, a, r;
+    ctx.beginPath();
+    for (i = 0; i <= STEPS / 2; i++) {            // back edge of the top, right to left
+      a = -i / (STEPS / 2) * Math.PI; r = edgeR(c, a) + 1;
+      ctx[i ? 'lineTo' : 'moveTo'](cx + Math.cos(a) * r, yt + Math.sin(a) * r * K - 4);
+    }
+    for (i = STEPS / 2; i >= 0; i--) {            // front edge of the bottom, left to right
+      a = i / (STEPS / 2) * Math.PI; r = edgeR(c, a) + 1;
+      ctx.lineTo(cx + Math.cos(a) * r, yt + T + Math.sin(a) * r * K + 1);
+    }
+    ctx.closePath();
+  }
+
+  function drawCookie(c, ox, yt) {
+    if (c.w <= 0.5) return;
+    if (!c.tex || !c.strip) bakeNow(c);
+    var sc = spriteScale();
+    if (!c.spr || c.spr.sc !== sc || c.spr.R !== c.R) c.spr = buildSide(c, sc);
+    var sp = c.spr, cx = c.cx + ox, tr = TEXR * c.R;
+    ctx.save();
+    if (c.cutL || c.cutR) { keepArea(c, ox, yt); ctx.clip(); }
+    ctx.drawImage(sp.cv, cx + sp.x0, yt + sp.y0, sp.w, sp.h);       // side
+    ctx.save();
+    ctx.translate(cx, yt);
+    ctx.scale(1, K);
+    ctx.drawImage(c.tex.cv, -tr, -tr, tr * 2, tr * 2);                 // top, tilted
+    ctx.restore();
+    if (c.cutL) drawBreak(c, cx, yt, c.x + ox, 1, c.jagL);
+    if (c.cutR) drawBreak(c, cx, yt, c.x + c.w + ox, -1, c.jagR);
+    ctx.restore();
+  }
+
+  // where a cookie snapped: a rough strip of paler crumb with little holes
+  function drawBreak(c, cx, yt, bx, dirx, jag) {
+    var t = TYPES[c.type], n = jag.length, i, yy, jx, rng = mulberry32(c.seed + (dirx > 0 ? 5 : 9)), g;
+    ctx.save();
+    silhouette(c, cx, yt);
+    ctx.clip();
+    ctx.beginPath();
+    for (i = 0; i <= n; i++) {
+      jx = i === 0 || i === n ? 0 : jag[i - 1];
+      ctx[i ? 'lineTo' : 'moveTo'](bx + jx, jagY(c, yt, i, n));
+    }
+    for (i = n; i >= 0; i--) {
+      jx = i === 0 || i === n ? 0 : jag[i - 1];
+      ctx.lineTo(bx + jx + dirx * (3 + 3.5 * rng()), jagY(c, yt, i, n));
+    }
+    ctx.closePath();
+    g = ctx.createLinearGradient(bx, 0, bx + dirx * 8, 0);
+    g.addColorStop(0, t.inside); g.addColorStop(0.55, t.inside); g.addColorStop(1, t.insideClear);
+    ctx.fillStyle = g;
+    ctx.globalAlpha = 0.92;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (i = 0; i <= n; i++) {
+      jx = i === 0 || i === n ? 0 : jag[i - 1];
+      ctx[i ? 'lineTo' : 'moveTo'](bx + jx + dirx * 0.6, jagY(c, yt, i, n));
+    }
+    ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(90,45,12,.35)'; ctx.stroke();
+    for (i = 0; i < 10; i++) {
+      yy = jagY(c, yt, rng() * n, n);
+      ctx.fillStyle = t.bit && rng() < 0.35 ? t.bit : 'rgba(120,66,24,.4)';
+      ctx.beginPath(); ctx.arc(bx + dirx * (1.5 + rng() * 4), yy, 0.6 + rng() * 1.3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // soft shadow of a cookie on the top of the one right under it
+  function drawShadow(c, below, ox, yt) {
+    var l = Math.max(c.x, below.x) + ox, r = Math.min(c.x + c.w, below.x + below.w) + ox;
+    if (r <= l) return;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(c.x + ox - 3, yt + T - c.R * K - 12, c.w + 6, c.R * K * 2 + 24); ctx.clip();
+    topOutline(below, below.cx + ox, yt + T); ctx.clip();
+    if (below.cutL || below.cutR) { keepArea(below, ox, yt + T); ctx.clip(); }
+    ctx.translate(c.cx + ox + 1.5, yt + T + 2);
+    ctx.scale(1, K);
+    var g = ctx.createRadialGradient(0, 0, c.R * 0.6, 0, 0, c.R * 1.13);
+    g.addColorStop(0, 'rgba(50,22,5,.45)'); g.addColorStop(0.55, 'rgba(50,22,5,.24)'); g.addColorStop(1, 'rgba(50,22,5,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(-c.R * 1.2, -c.R * 1.2, c.R * 2.4, c.R * 2.4);
+    ctx.restore();
+  }
+
+  // ---------- Game state ----------
+  var state = 'ready';   // ready | playing | over
+  var stack = [];
+  var moving = null;
+  var off = 0, dir = 1;
+  var score = 0, streak = 0;
+  var best = parseInt(load('cookieStackBest') || '0', 10) || 0;
+  var cam = 0;
+  var falling = [], crumbs = [], labels = [], rings = [], sparks = [], confetti = [], retracts = [];
+  var banner = null, slowT = 0, shakeA = 0, shakeT = 0, shakeD = 1, tNow = 0;
+  var overAt = 0, overShown = false, lastTapAt = 0, newBestFlag = false;
+  var dpr = 1, cssW = 0, cssH = 0, s = 1, worldH = 640, offX = 0, ground = 530;
+
+  function topY(layer) { return ground - (layer + 1) * T; }  // centre line of the cookie's top
+  function speed() { return Math.min(344, 120 + score * 5.6); }
+  function hM(sc) { return (sc + 1) * M_PER; }               // tower height in metres for a score
+
+  function updateHud(bump) {
+    scoreEl.textContent = String(hM(state === 'ready' ? 0 : score));
+    bestEl.textContent = 'Best ' + hM(best) + ' m  ·  Pisa 56 m';
+    if (bump) {
+      scoreEl.classList.add('bump');
+      setTimeout(function () { scoreEl.classList.remove('bump'); }, 120);
+    }
+  }
+
+  function reset() {
+    jobs = [];
+    typeSeq = [0];
+    stack = [makeCookie(0, CENTER, BASE_W / 2)];
+    moving = null;
+    score = 0; streak = 0; cam = 0;
+    falling = []; crumbs = []; labels = []; rings = []; sparks = []; confetti = []; retracts = [];
+    banner = null; slowT = 0; shakeT = 0;
+    overShown = false; newBestFlag = false;
+    dir = 1;
+    updateHud(false);
+  }
+
+  function spawn() {
+    var top = stack[stack.length - 1];
+    var layer = stack.length;
+    dir = (layer % 2 === 0) ? -1 : 1;
+    off = dir > 0 ? -AMP : AMP;
+    moving = makeCookie(layer, CENTER + off, top.w / 2);
+    moving.dropIn = 0.22;
+    startPrebake(layer + 1);
+  }
+
+  function start() {
+    reset();
+    state = 'playing';
+    startPanel.classList.add('hidden');
+    overPanel.classList.add('hidden');
+    duckMusic(false);
+    sound('start');
+    spawn();
+  }
+
+  function addCrumbs(x, y, typeIdx, count, sideDir) {
+    var cols = TYPES[typeIdx].crumbs;
+    for (var i = 0; i < count; i++) {
+      crumbs.push({
+        x: x + (Math.random() - 0.5) * 6, y: y - 6 + Math.random() * (T + 6),
+        vx: sideDir * (30 + Math.random() * 110) + (Math.random() - 0.5) * 60,
+        vy: -60 - Math.random() * 160,
+        r: 1.2 + Math.random() * 2.4, col: cols[Math.floor(Math.random() * cols.length)],
+        life: 0.8 + Math.random() * 0.6, age: 0
+      });
+    }
+  }
+
+  function dropPiece(piece, sideDir, y) {
+    falling.push({ c: piece, cx: piece.x + piece.w / 2, cy: y + T / 2,
+      vx: sideDir * (25 + Math.random() * 30), vy: -40, rot: 0, vr: sideDir * (1.8 + Math.random() * 1.6) });
+  }
+
+  function place() {
+    var top = stack[stack.length - 1];
+    var m = moving;
+    var y = topY(m.layer);
+    var oL = Math.max(m.x, top.x);
+    var oR = Math.min(m.x + m.w, top.x + top.w);
+    var ov = oR - oL;
+    var d = m.x - top.x;
+    moving = null;
+    retracts.push({ x: m.cx, y: y, age: 0, dir: dir });
+
+    if (ov <= 0.5) {
+      // missed completely: the cookie falls and the run ends
+      streak = 0;
+      dropPiece(m, d < 0 ? -1 : 1, y);
+      addCrumbs(d < 0 ? m.x + m.w : m.x, y, m.type, 6, d < 0 ? -1 : 1);
+      sound('miss');
+      shake(6, 0.35);
+      buzz(70);
+      gameOver();
+      return;
+    }
+
+    if (Math.abs(d) <= PERFECT_TOL) {
+      // exact landing: no loss
+      m.cx += top.x - m.x;
+      m.x = top.x;
+      streak++;
+      var grew = false;
+      if (streak >= STREAK_TO_GROW && m.w < BASE_W) {
+        var nw = Math.min(BASE_W, m.w + GROW);
+        m.R = nw / 2;
+        m.x = m.cx - m.R;
+        m.w = nw;
+        grew = true;
+      }
+      stack.push(m);
+      rings.push({ cx: m.cx, y: y, R: m.R, age: 0 });
+      addSparks(m.cx, y, m.R);
+      labels.push({ text: grew ? 'Perfect! Cookie grows' : (streak > 1 ? 'Perfect x' + streak : 'Perfect!'),
+        x: m.cx, y: y - m.R * K - 12, age: 0, hot: true });
+      sound('perfect');
+      if (grew) sound('grow');
+      shake(1.5, 0.12);
+      buzz([8, 30, 8]);
+    } else {
+      // overhang breaks off
+      streak = 0;
+      var keep, broken, side;
+      if (m.x < top.x) {
+        side = -1;
+        keep = pieceOf(m, oL, ov);
+        keep.cutL = true;
+        broken = pieceOf(m, m.x, oL - m.x);
+        broken.cutR = true;
+        addCrumbs(oL, y, m.type, 16, -1);
+      } else {
+        side = 1;
+        keep = pieceOf(m, m.x, ov);
+        keep.cutR = true;
+        broken = pieceOf(m, oR, m.x + m.w - oR);
+        broken.cutL = true;
+        addCrumbs(oR, y, m.type, 16, 1);
+      }
+      stack.push(keep);
+      dropPiece(broken, side, y);
+      sound('crunch');
+      shake(2.5, 0.16);
+      buzz(12);
+    }
+    score = stack.length - 1;
+    updateHud(true);
+    var hm = hM(score);
+    if (hm === PISA_M / 2) milestone('half');
+    else if (hm === PISA_M) milestone('pisa');
+    else if (hm === ATUL_M) milestone('atul');
+    spawn();
+  }
+
+  function gameOver() {
+    state = 'over';
+    overAt = now();
+    score = stack.length - 1;
+    if (score > best) {
+      best = score;
+      newBestFlag = score > 0;
+      save('cookieStackBest', best);
+    }
+    updateHud(false);
+    duckMusic(true);
+    sound('over');
+    var detail = { score: score, best: best, metres: hM(score) };
+    try { window.dispatchEvent(new CustomEvent('cookiestack:gameover', { detail: detail })); } catch (e) {}
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ type: 'cookiestack:gameover', score: score, best: best, metres: hM(score) }, '*'); } catch (e) {}
+  }
+
+  function showOver() {
+    overShown = true;
+    var m = hM(score), k = m / PISA_M;
+    finalScoreEl.textContent = String(m);
+    finalBestEl.textContent = 'Best ' + hM(best) + ' m';
+    pisaTextEl.textContent = k < 1 ? Math.round(k * 100) + '% of the Leaning Tower of Pisa'
+      : (Math.round(k * 10) / 10) + ' times the Leaning Tower of Pisa';
+    pisaFillEl.style.width = '0%';
+    setTimeout(function () { pisaFillEl.style.width = Math.min(100, k / 1.5 * 100) + '%'; }, 60);
+    newBestEl.classList.toggle('off', !newBestFlag);
+    overPanel.classList.remove('hidden');
+  }
+
+  function tap() {
+    var t = now();
+    lastTapAt = t;
+    unlockAudio();
+    if (state === 'ready') { start(); return; }
+    if (state === 'playing') { if (moving) place(); return; }
+    if (state === 'over' && overShown && t - overAt > 900) start();
+  }
+
+  // ---------- Sound and music (made in code, no files) ----------
+  var muted = load('cookieStackMuted') === '1';
+  var actx = null, noiseBuf = null, master = null, sfxBus = null, musicBus = null, musicFilter = null;
+  function unlockAudio() {
+    if (muted) return;
+    try {
+      if (!actx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        actx = new AC();
+        noiseBuf = actx.createBuffer(1, Math.floor(actx.sampleRate), actx.sampleRate);
+        var data = noiseBuf.getChannelData(0);
+        for (var i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+        master = actx.createGain(); master.gain.value = 0.9;
+        var comp = actx.createDynamicsCompressor();
+        comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+        master.connect(comp); comp.connect(actx.destination);
+        sfxBus = actx.createGain(); sfxBus.gain.value = 1; sfxBus.connect(master);
+        musicFilter = actx.createBiquadFilter(); musicFilter.type = 'lowpass'; musicFilter.frequency.value = 14000;
+        musicBus = actx.createGain(); musicBus.gain.value = 0.3;
+        musicBus.connect(musicFilter); musicFilter.connect(master);
+      }
+      if (actx.state === 'suspended') actx.resume();
+      startMusic();
+    } catch (e) { actx = null; }
+  }
+  function env(g, t, a, peak, d) {
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  }
+  function noise(freq, dur, vol, t, type, q, bus) {
+    t = t || actx.currentTime;
+    var src = actx.createBufferSource(); src.buffer = noiseBuf;
+    var f = actx.createBiquadFilter(); f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q || 0.9;
+    var g = actx.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(bus || sfxBus);
+    src.start(t, Math.random() * 0.7); src.stop(t + dur + 0.02);
+  }
+  function tone(freq, dur, vol, t, type, bus, attack, slideTo) {
+    t = t || actx.currentTime; attack = attack || 0.005;
+    var o = actx.createOscillator(); o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + attack + dur);
+    var g = actx.createGain(); env(g, t, attack, vol, dur);
+    o.connect(g); g.connect(bus || sfxBus); o.start(t); o.stop(t + attack + dur + 0.03);
+  }
+  function bell(freq, dur, vol, t, bus) {
+    tone(freq, dur, vol, t, 'sine', bus, 0.003);
+    tone(freq * 2, dur * 0.55, vol * 0.3, t, 'sine', bus, 0.003);
+    tone(freq * 3.01, dur * 0.25, vol * 0.1, t, 'sine', bus, 0.002);
+  }
+  var PENTA = [0, 2, 4, 7, 9];
+  function noteHz(semi) { return 523.25 * Math.pow(2, semi / 12); }   // 0 = C5
+  function streakNote(n) { var k = Math.max(0, Math.min(n - 1, 12)); return noteHz(PENTA[k % 5] + 12 * Math.floor(k / 5)); }
+  function crunch(t, v) {
+    noise(2600, 0.06, 0.42 * v, t, 'bandpass', 1.2);
+    noise(1300, 0.09, 0.32 * v, t + 0.014, 'bandpass', 1);
+    noise(5200, 0.04, 0.16 * v, t + 0.03, 'bandpass', 1.4);
+    noise(1900, 0.05, 0.2 * v, t + 0.05, 'bandpass', 1.2);
+    tone(160, 0.12, 0.34 * v, t, 'sine', null, 0.002, 55);
+  }
+  function sound(kind) {
+    if (muted || !actx) return;
+    try {
+      var t = actx.currentTime, i;
+      if (kind === 'crunch') crunch(t, 1);
+      else if (kind === 'perfect') { crunch(t, 0.55); bell(streakNote(streak), 0.55, 0.2, t + 0.01); }
+      else if (kind === 'grow') { for (i = 0; i < 4; i++) bell(noteHz(12 + [0, 4, 7, 12][i]), 0.35, 0.11, t + 0.08 + 0.06 * i); }
+      else if (kind === 'miss') { tone(330, 0.55, 0.22, t, 'triangle', null, 0.01, 80); noise(380, 0.35, 0.4, t, 'lowpass', 0.7); }
+      else if (kind === 'chime') { bell(noteHz(7), 0.5, 0.15, t); bell(noteHz(12), 0.7, 0.15, t + 0.11); }
+      else if (kind === 'start') { bell(noteHz(0), 0.3, 0.12, t); bell(noteHz(7), 0.45, 0.12, t + 0.08); }
+      else if (kind === 'fanfare') {
+        var seq = [0, 4, 7, 12, 7, 12, 16];
+        for (i = 0; i < seq.length; i++) { tone(noteHz(seq[i]), 0.2, 0.12, t + i * 0.085, 'triangle', null, 0.004); bell(noteHz(seq[i] + 12), 0.25, 0.05, t + i * 0.085); }
+        var ch = [0, 4, 7, 12, 16];
+        for (i = 0; i < ch.length; i++) tone(noteHz(ch[i]), 1.1, 0.07, t + 0.62, 'triangle', null, 0.01);
+        noise(9000, 0.8, 0.12, t + 0.62, 'highpass', 0.7);
+      }
+      else if (kind === 'over') { var d = [7, 4, 0, -5]; for (i = 0; i < d.length; i++) tone(noteHz(d[i]), 0.22, 0.1, t + 0.25 + i * 0.12, 'triangle', null, 0.004); }
+    } catch (e) {}
+  }
+
+  // a light, bouncy loop: C, A minor, F, G
+  var BPM = 112, STEP = 60 / BPM / 4;
+  var CHORDS = [[0, 4, 7], [-3, 0, 4], [-7, -3, 0], [-5, -1, 2]];
+  var BASS = [-24, -27, -31, -29];
+  var MEL = { 0: 7, 3: 4, 6: 7, 8: 9, 12: 7, 16: 4, 20: 0, 24: 4, 26: 7, 28: 4, 32: 5, 36: 9, 40: 12, 44: 9, 48: 7, 52: 11, 56: 14, 58: 12, 60: 11 };
+  var musicOn = false, nextT = 0, stepN = 0, musicTimer = null;
+  function startMusic() {
+    if (musicOn || !actx || muted) return;
+    musicOn = true; nextT = actx.currentTime + 0.12; stepN = 0; pump();
+  }
+  function stopMusic() {
+    musicOn = false;
+    if (musicTimer && typeof clearTimeout === 'function') clearTimeout(musicTimer);
+    musicTimer = null;
+  }
+  function pump() {
+    if (!musicOn || !actx) return;
+    try { while (nextT < actx.currentTime + 0.3) { playStep(stepN, nextT); nextT += STEP; stepN++; } } catch (e) {}
+    musicTimer = setTimeout(pump, 70);
+  }
+  function playStep(n, t) {
+    var bar = Math.floor(n / 16) % 4, st = n % 16, ch = CHORDS[bar], mb = musicBus, k, semi;
+    if (st % 4 === 0) tone(105, 0.15, st === 0 ? 0.55 : 0.38, t, 'sine', mb, 0.002, 42);
+    if (st === 4 || st === 12) { noise(1700, 0.13, 0.26, t, 'bandpass', 0.8, mb); noise(5000, 0.06, 0.1, t, 'highpass', 0.7, mb); }
+    if (st % 2 === 1) noise(8500, 0.025, st % 4 === 3 ? 0.13 : 0.06, t, 'highpass', 0.7, mb);
+    if (st === 0 || st === 6 || st === 10) tone(noteHz(BASS[bar] + (st === 10 ? 12 : 0)), 0.2, 0.32, t, 'triangle', mb, 0.004);
+    if (st % 2 === 0) {
+      k = (st / 2) % 4; semi = ch[k % 3] + (k === 3 ? 12 : 0);
+      tone(noteHz(semi), 0.14, 0.085, t, 'triangle', mb, 0.003);
+      tone(noteHz(semi + 12), 0.07, 0.025, t, 'sine', mb, 0.002);
+    }
+    if (Math.floor(n / 64) % 2 === 1) {
+      var mk = bar * 16 + st;
+      if (MEL[mk] !== undefined) bell(noteHz(MEL[mk]), 0.4, 0.09, t, mb);
+    }
+  }
+  function duckMusic(on) {
+    if (!actx || !musicFilter) return;
+    try {
+      var t = actx.currentTime;
+      musicFilter.frequency.cancelScheduledValues(t);
+      musicFilter.frequency.setValueAtTime(musicFilter.frequency.value, t);
+      musicFilter.frequency.exponentialRampToValueAtTime(on ? 650 : 14000, t + (on ? 0.5 : 0.3));
+    } catch (e) {}
+  }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+  function setMuted(v) {
+    muted = !!v;
+    save('cookieStackMuted', muted ? '1' : '0');
+    muteBtn.classList.toggle('muted', muted);
+    if (muted) { stopMusic(); try { if (master) master.gain.value = 0; } catch (e) {} }
+    else { try { if (master) master.gain.value = 0.9; } catch (e) {} unlockAudio(); }
+  }
+  muteBtn.classList.toggle('muted', muted);
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { stopMusic(); try { if (actx) actx.suspend(); } catch (e) {} }
+    else if (!muted && actx) { try { actx.resume(); } catch (e) {} startMusic(); }
+  });
+
+  // ---------- Input ----------
+  root.addEventListener('pointerdown', function (e) {
+    if (e.target === muteBtn || muteBtn.contains(e.target)) return;
+    if (e.button !== undefined && e.button > 0) return;
+    e.preventDefault();
+    tap();
+  });
+  muteBtn.addEventListener('pointerdown', function (e) { e.stopPropagation(); });
+  muteBtn.addEventListener('click', function (e) { e.stopPropagation(); setMuted(!muted); });
+  window.addEventListener('keydown', function (e) {
+    if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) tap(); }
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  // ---------- Layout ----------
+  function resize() {
+    cssW = root.clientWidth || window.innerWidth;
+    cssH = root.clientHeight || window.innerHeight;
+    dpr = Math.min(window.devicePixelRatio || 1, 3);
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    s = Math.min(cssW / WORLD_W, cssH / 600);
+    worldH = cssH / s;
+    offX = (cssW - WORLD_W * s) / 2;
+    ground = worldH - Math.max(90, worldH * 0.17);
+    ctx.imageSmoothingEnabled = true;
+    try { ctx.imageSmoothingQuality = 'high'; } catch (e) {}
+  }
+  window.addEventListener('resize', resize);
+
+  // ---------- Background dots ----------
+  var dots = [];
+  (function () {
+    var r = mulberry32(7);
+    for (var i = 0; i < 18; i++) dots.push({ x: r(), y: r() * 1000, r: 6 + r() * 18, a: 0.08 + r() * 0.1 });
+  })();
+
+  // ---------- Atul factory and the Leaning Tower of Pisa ----------
+  function rrect(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    ctx.lineTo(x + w, y + h - r); ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    ctx.lineTo(x + r, y + h); ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    ctx.lineTo(x, y + r); ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    ctx.closePath();
+  }
+  function easeOut(k) { k = k < 0 ? 0 : k > 1 ? 1 : k; return 1 - (1 - k) * (1 - k) * (1 - k); }
+  function easeBack(k) { k = k < 0 ? 0 : k > 1 ? 1 : k; var c = 1.9; return 1 + (c + 1) * Math.pow(k - 1, 3) + c * Math.pow(k - 1, 2); }
+  function pisaY(m) { return ground - (m / M_PER) * T; }   // world height of a number of metres
+
+  var blobs = [];
+  (function () {
+    var r = mulberry32(11), cols = [YELLOW, PINK, '#3D52B8', YELLOW, '#3D52B8', PINK, '#3D52B8'];
+    for (var i = 0; i < cols.length; i++) blobs.push({ x: i % 2 ? 0.92 + r() * 0.2 : -0.1 + r() * 0.2, y: i * 200 + r() * 120, r: 60 + r() * 90, a: 0.07 + r() * 0.06, c: cols[i] });
+  })();
+
+  function drawBackdrop() {
+    var i, h = Math.min(1, cam / 2600);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var g = ctx.createLinearGradient(0, 0, 0, cssH);
+    g.addColorStop(0, mixColor('#1F2B6E', '#121946', h));
+    g.addColorStop(1, mixColor('#2E4095', '#22307A', h));
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, cssW, cssH);
+    for (i = 0; i < blobs.length; i++) {
+      var b = blobs[i], yy = ((b.y + cam * s * 0.16) % 1400 + 1400) % 1400 - 200;
+      ctx.globalAlpha = b.a; ctx.fillStyle = b.c;
+      ctx.beginPath(); ctx.arc(b.x * cssW, yy * cssH / 1000, b.r, 0, Math.PI * 2); ctx.fill();
+    }
+    if (h > 0.04) {   // stars once the tower is high
+      ctx.fillStyle = CREAM;
+      for (i = 0; i < dots.length; i++) {
+        var d = dots[i], sy = ((d.y + cam * s * 0.3) % 1000 + 1000) % 1000;
+        ctx.globalAlpha = Math.min(1, (h - 0.04) * 4) * (0.35 + d.a * 3) * (0.7 + 0.3 * Math.sin(tNow * 2 + i));
+        ctx.beginPath(); ctx.arc(d.x * cssW, sy * cssH / 1000, 0.8 + d.r / 14, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function oven(x, y, w, h) {
+    ctx.fillStyle = '#3E51AE';
+    ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.lineTo(x + w + 6, y); ctx.lineTo(x + w - 16, y - 26); ctx.lineTo(x + 16, y - 26); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#34459C'; rrect(x, y, w, h, 10); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x + 4, y + 4, w - 8, 4);
+    var g = ctx.createRadialGradient(x + w / 2, y + 22 + h * 0.25, 4, x + w / 2, y + 22 + h * 0.25, w * 0.55);
+    g.addColorStop(0, '#FFE6A3'); g.addColorStop(0.5, '#F7A443'); g.addColorStop(1, '#B9481E');
+    ctx.fillStyle = '#1E2A68'; rrect(x + 10, y + 16, w - 20, h * 0.5 + 12, 10); ctx.fill();
+    ctx.fillStyle = g; rrect(x + 15, y + 21, w - 30, h * 0.5 + 2, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(110,35,8,.45)';
+    for (var i = 0; i < 3; i++) {
+      var ry = y + 32 + i * (h * 0.15);
+      ctx.fillRect(x + 17, ry + 6, w - 34, 2);
+      for (var j = 0; j < 3; j++) { ctx.beginPath(); ctx.ellipse(x + 30 + j * ((w - 60) / 2), ry + 3, 9, 3.4, 0, 0, Math.PI * 2); ctx.fill(); }
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(x + 20, y + 24, 5, h * 0.4);
+    ctx.fillStyle = '#C9D0E6'; rrect(x + 22, y + h * 0.5 + 36, w - 44, 7, 3.5); ctx.fill();
+    ctx.fillStyle = YELLOW; ctx.beginPath(); ctx.arc(x + 22, y + h - 22, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PINK; ctx.beginPath(); ctx.arc(x + 40, y + h - 22, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#26357F'; ctx.fillRect(x + 56, y + h - 26, w - 72, 8);
+  }
+
+  // the back wall of the factory moves up slower than the tower, so it feels far away
+  function drawWall(left, right) {
+    var py = -cam * 0.55, gy = ground - 40 + py, i;
+    if (gy - 400 + cam > worldH + 20) return;
+    ctx.fillStyle = '#24327E'; ctx.fillRect(left, gy - 380, right - left, 380);
+    ctx.fillStyle = YELLOW; ctx.fillRect(left, gy - 386, right - left, 6);
+    ctx.fillStyle = '#1A2668'; ctx.fillRect(left, gy - 380, right - left, 12);
+    // pipes
+    ctx.fillStyle = '#3A4DAA'; ctx.fillRect(left, gy - 340, right - left, 15);
+    ctx.fillStyle = 'rgba(255,255,255,.16)'; ctx.fillRect(left, gy - 338, right - left, 3);
+    ctx.fillStyle = '#1A2668';
+    for (i = Math.floor(left / 70) * 70; i < right; i += 70) ctx.fillRect(i, gy - 344, 6, 23);
+    // the line where fresh cookies roll out of the ovens
+    var by = gy - 122;
+    ctx.fillStyle = '#151E57'; ctx.fillRect(left, by, right - left, 12);
+    ctx.fillStyle = '#6A78B4'; ctx.fillRect(left, by - 3, right - left, 3);
+    var span = right - left + 60;
+    for (i = 0; i < 12; i++) {
+      var cx = left - 30 + ((tNow * 30 + i * (span / 12)) % span);
+      ctx.fillStyle = '#B9772F'; ctx.beginPath(); ctx.ellipse(cx, by - 4, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#E3AA5E'; ctx.beginPath(); ctx.ellipse(cx, by - 6, 12, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#4A2512';
+      ctx.beginPath(); ctx.arc(cx - 4, by - 6.5, 1.6, 0, Math.PI * 2); ctx.arc(cx + 3, by - 5, 1.4, 0, Math.PI * 2); ctx.arc(cx + 5, by - 7.5, 1.2, 0, Math.PI * 2); ctx.fill();
+    }
+    oven(left + 16, gy - 250, 128, 200);
+    oven(right - 144, gy - 250, 128, 200);
+    // Atul sign, in the pink shape the display uses
+    var sx = CENTER, sy = gy - 290;
+    ctx.fillStyle = 'rgba(10,16,50,.3)';
+    ctx.beginPath(); ctx.ellipse(sx + 4, sy + 5, 74, 30, -0.05, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = PINK;
+    ctx.beginPath(); ctx.ellipse(sx, sy, 74, 30, -0.05, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = CREAM; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = '700 30px Georgia, "Times New Roman", serif';
+    ctx.fillText('ATUL', sx, sy - 4);
+    ctx.font = '800 8px ' + FONT;
+    ctx.fillText('B A K E R Y', sx, sy + 16);
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // Pisa at the same scale as the cookies: 56 m = 28 cookies
+  var PISA_TIERS = [[104, 1, 5, 1], [76, 1, 7, 0], [76, 1, 7, 0], [76, 1, 7, 0], [76, 1, 7, 0], [76, 1, 7, 0], [76, 1, 7, 0], [80, 0.7, 5, 0]];
+  function drawPisa() {
+    var H = pisaY(0) - pisaY(PISA_M), base = ground, top = base - H;
+    if (top + cam > worldH + 30 || base + cam < -40) return;
+    var cx = WORLD_W - 52, W0 = 150, lean = 0.07, i, j;
+    ctx.save();
+    ctx.translate(cx, base);
+    ctx.rotate(lean);
+    var g = ctx.createLinearGradient(-W0 / 2, 0, W0 / 2, 0);
+    g.addColorStop(0, '#B9B2A6'); g.addColorStop(0.32, '#F6EFE2'); g.addColorStop(0.68, '#E6DCCA'); g.addColorStop(1, '#9E988D');
+    ctx.fillStyle = 'rgba(10,16,50,.28)';
+    ctx.fillRect(-W0 / 2 + 8, -H + 40, W0, H - 40);
+    var y = 0;
+    for (i = 0; i < PISA_TIERS.length; i++) {
+      var tr = PISA_TIERS[i], h = tr[0], w = W0 * tr[1], n = tr[2];
+      if (y - h + cam + base > worldH + 30 || y + cam + base < -60) { y -= h; continue; }
+      ctx.fillStyle = g; ctx.fillRect(-w / 2, y - h, w, h);
+      var aw = w / n;
+      for (j = 0; j < n; j++) {
+        var ax = -w / 2 + j * aw + aw * 0.2, awid = aw * 0.6, edge = Math.abs((j + 0.5) / n - 0.5) * 2;
+        var atop = y - h + (tr[3] ? 26 : 16), abot = y - (tr[3] ? 12 : 8);
+        ctx.fillStyle = tr[3] ? 'rgba(120,112,98,' + (0.35 + 0.3 * edge) + ')' : 'rgba(40,46,86,' + (0.55 + 0.3 * edge) + ')';
+        ctx.beginPath();
+        ctx.moveTo(ax, abot); ctx.lineTo(ax, atop + awid / 2);
+        ctx.arc(ax + awid / 2, atop + awid / 2, awid / 2, Math.PI, 0);
+        ctx.lineTo(ax + awid, abot); ctx.closePath(); ctx.fill();
+      }
+      if (tr[3]) { ctx.fillStyle = 'rgba(40,46,86,.75)'; rrect(-12, y - 50, 24, 46, 10); ctx.fill(); }
+      ctx.fillStyle = '#D9D0BE'; ctx.fillRect(-w / 2 - 5, y - h, w + 10, 7);
+      ctx.fillStyle = 'rgba(60,50,40,.22)'; ctx.fillRect(-w / 2 - 3, y - h + 7, w + 6, 2);
+      y -= h;
+    }
+    // roof and flag
+    var rw = W0 * 0.7;
+    ctx.fillStyle = '#D9D0BE'; ctx.beginPath(); ctx.ellipse(0, y, rw * 0.42, 14, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#8E8778'; ctx.fillRect(-1.5, y - 44, 3, 32);
+    ctx.fillStyle = PINK; ctx.beginPath(); ctx.moveTo(1.5, y - 44); ctx.lineTo(24, y - 37); ctx.lineTo(1.5, y - 30); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // Pisa and 1.5 times Pisa, as lines across the screen
+  function drawGoals(left, right) {
+    var goals = [[PISA_M, YELLOW, 'PISA  56 m'], [ATUL_M, PINK, '1.5 x PISA  84 m']];
+    var hNow = state === 'ready' ? 0 : hM(score), rx = -offX / s + 6;
+    ctx.font = '800 12px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    for (var i = 0; i < goals.length; i++) {
+      var gl = goals[i], y = pisaY(gl[0]);
+      if (y + cam < -30 || y + cam > worldH + 30) continue;
+      var passed = hNow >= gl[0];
+      ctx.globalAlpha = passed ? 0.45 : 0.95;
+      ctx.fillStyle = gl[1];
+      for (var x = rx + 30; x < right; x += 16) ctx.fillRect(x, y - 1.5, 9, 3);
+      var tw = ctx.measureText(gl[2]).width;
+      rrect(rx + 30, y - 24, tw + 18, 19, 9.5); ctx.fill();
+      ctx.fillStyle = NAVY_D; ctx.fillText(gl[2], rx + 39, y - 14);
+    }
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+
+  // measuring stick on the left: one tick per cookie (2 m), numbers every 10 m
+  function drawRuler() {
+    var rx = -offX / s + 6, rw = 24;
+    var y1 = Math.max(-cam - 10, ground - 70 * T), y0 = ground;
+    if (y1 >= y0 || y1 + cam > worldH) return;
+    ctx.fillStyle = 'rgba(8,12,40,.35)'; ctx.fillRect(rx + 4, y1, rw, y0 - y1 + 4);
+    ctx.fillStyle = YELLOW; ctx.fillRect(rx, y1, rw, y0 - y1);
+    ctx.fillStyle = '#DFA526'; ctx.fillRect(rx, y1, 3, y0 - y1);
+    ctx.fillStyle = NAVY_D; ctx.font = '800 9px ' + FONT; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    var n0 = Math.max(0, Math.floor((ground - (worldH - cam + 10)) / T)), n1 = Math.ceil((ground - y1) / T);
+    for (var n = n0; n <= n1; n++) {
+      var y = ground - n * T, major = n % 5 === 0;
+      if (y < y1) break;
+      ctx.fillRect(rx + rw - (major ? 13 : 6), y - 1, major ? 13 : 6, 2);
+      if (major && n > 0) ctx.fillText(String(n * M_PER), rx + 4, y);
+    }
+    // how tall the tower is now
+    if (state !== 'ready') {
+      var ty = ground - stack.length * T, lab = hM(stack.length - 1) + ' m';
+      ctx.font = '900 11px ' + FONT;
+      var tw = ctx.measureText(lab).width + 12;
+      ctx.fillStyle = PINK;
+      ctx.beginPath(); ctx.moveTo(rx + rw + 1, ty); ctx.lineTo(rx + rw + 7, ty - 8); ctx.lineTo(rx + rw + 7, ty + 8); ctx.closePath(); ctx.fill();
+      rrect(rx + rw + 6, ty - 9, tw, 18, 5); ctx.fill();
+      ctx.fillStyle = CREAM; ctx.fillText(lab, rx + rw + 12, ty + 0.5);
+    }
+    ctx.textBaseline = 'alphabetic';
+  }
+
+  // factory belt and steel tray, in place of the table and plate
+  function drawBelt(left, right, PR) {
+    var bt = ground - PR * K - 16, bb = ground + PR * K + 10, i;
+    ctx.fillStyle = '#141C4D'; ctx.fillRect(left, bb + 24, right - left, worldH + 600);
+    ctx.fillStyle = YELLOW; ctx.fillRect(left, bb + 30, right - left, 14);
+    ctx.fillStyle = '#141C4D';
+    for (i = Math.floor(left / 28) * 28; i < right; i += 28) {
+      ctx.beginPath(); ctx.moveTo(i, bb + 44); ctx.lineTo(i + 12, bb + 30); ctx.lineTo(i + 22, bb + 30); ctx.lineTo(i + 10, bb + 44); ctx.closePath(); ctx.fill();
+    }
+    var g = ctx.createLinearGradient(0, bb, 0, bb + 24);
+    g.addColorStop(0, '#8C97C2'); g.addColorStop(1, '#4A5486');
+    ctx.fillStyle = g; ctx.fillRect(left, bb, right - left, 24);
+    for (i = Math.floor(left / 44) * 44 + 10; i < right; i += 44) {
+      ctx.fillStyle = '#2B3462'; ctx.beginPath(); ctx.arc(i, bb + 12, 7, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#C3CAE2'; ctx.beginPath(); ctx.arc(i - 1.5, bb + 10.5, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#2C3252'; ctx.fillRect(left, bt, right - left, bb - bt);
+    ctx.fillStyle = '#373E63';
+    for (i = Math.floor(left / 26) * 26; i < right; i += 26) ctx.fillRect(i, bt, 2, bb - bt);
+    ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fillRect(left, bt, right - left, (bb - bt) * 0.4);
+    ctx.fillStyle = '#9AA4CC'; ctx.fillRect(left, bt - 8, right - left, 8);
+    ctx.fillStyle = '#5E6896'; ctx.fillRect(left, bt - 1, right - left, 2);
+    // steel tray
+    ctx.fillStyle = 'rgba(5,8,30,.35)';
+    ctx.beginPath(); ctx.ellipse(CENTER + 4, ground + 12, PR + 4, PR * K + 4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7F89AE';
+    ctx.beginPath(); ctx.ellipse(CENTER, ground + 6, PR, PR * K, 0, 0, Math.PI * 2); ctx.fill();
+    g = ctx.createLinearGradient(CENTER - PR, 0, CENTER + PR, 0);
+    g.addColorStop(0, '#C4CBE0'); g.addColorStop(0.4, '#F4F6FB'); g.addColorStop(0.75, '#D3D8E8'); g.addColorStop(1, '#A7AFCA');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(CENTER, ground, PR, PR * K, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(70,80,120,.3)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(CENTER, ground + 2, PR * 0.86, PR * 0.86 * K, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+
+  // the factory arm that carries each cookie
+  function railY() { return Math.max(RAIL_Y, cssH * 0.14) / s - cam; }
+  function drawArm(x, padY, alpha) {
+    var ry = railY();
+    if (padY < ry + 30) padY = ry + 30;
+    ctx.globalAlpha = alpha;
+    var g = ctx.createLinearGradient(x - 4, 0, x + 4, 0);
+    g.addColorStop(0, '#7E89B4'); g.addColorStop(0.5, '#EEF1F8'); g.addColorStop(1, '#6F7AA6');
+    ctx.fillStyle = g; ctx.fillRect(x - 3.5, ry, 7, padY - ry - 18);
+    ctx.fillStyle = YELLOW; rrect(x - 9, padY - 22, 18, 11, 3); ctx.fill();
+    ctx.fillStyle = 'rgba(20,28,77,.5)'; ctx.fillRect(x - 9, padY - 14, 18, 3);
+    ctx.fillStyle = '#2F2A40';
+    ctx.beginPath(); ctx.moveTo(x - 6, padY - 11); ctx.lineTo(x + 6, padY - 11); ctx.lineTo(x + 15, padY - 1);
+    ctx.ellipse(x, padY - 1, 15, 15 * K, 0, 0, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(x - 5, padY - 10, 4, 7);
+    ctx.globalAlpha = 1;
+  }
+  function drawTrolley(x, alpha) {
+    var ry = railY();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#141C4D'; ctx.beginPath(); ctx.arc(x - 11, ry - 14, 4.5, 0, Math.PI * 2); ctx.arc(x + 11, ry - 14, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = YELLOW; rrect(x - 19, ry - 12, 38, 16, 5); ctx.fill();
+    ctx.fillStyle = '#141C4D'; ctx.fillRect(x - 13, ry - 6, 26, 3);
+    ctx.globalAlpha = 1;
+  }
+  function drawRail(left, right) {
+    var ry = railY();
+    var g = ctx.createLinearGradient(0, ry - 26, 0, ry - 12);
+    g.addColorStop(0, '#C1C8DF'); g.addColorStop(1, '#6A75A0');
+    ctx.fillStyle = 'rgba(5,8,30,.3)'; ctx.fillRect(left, ry - 10, right - left, 4);
+    ctx.fillStyle = g; ctx.fillRect(left, ry - 26, right - left, 15);
+    ctx.fillStyle = '#4C5788';
+    for (var i = Math.floor(left / 40) * 40; i < right; i += 40) { ctx.beginPath(); ctx.arc(i, ry - 18.5, 1.8, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  // ---------- Effects ----------
+  function shake(a, d) { if (a >= shakeA * (shakeT / shakeD)) { shakeA = a; shakeT = d; shakeD = d; } }
+  function addSparks(x, y, R) {
+    for (var i = 0; i < 16; i++) {
+      var a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 110;
+      sparks.push({ x: x + Math.cos(a) * R, y: y + Math.sin(a) * R * K, vx: Math.cos(a) * v, vy: Math.sin(a) * v * K - 40,
+        life: 0.45 + Math.random() * 0.4, age: 0, r: 2.5 + Math.random() * 3.5, c: Math.random() < 0.55 ? YELLOW : '#FFFFFF' });
+    }
+  }
+  function addConfetti(n) {
+    var cols = [YELLOW, PINK, CREAM, '#FFFFFF', '#6FD3FF'];
+    for (var i = 0; i < n; i++) {
+      confetti.push({ x: Math.random() * cssW, y: -20 - Math.random() * cssH * 0.4, vx: (Math.random() - 0.5) * 120, vy: 60 + Math.random() * 160,
+        rot: Math.random() * 6, vr: (Math.random() - 0.5) * 10, w: 6 + Math.random() * 6, h: 3 + Math.random() * 4,
+        c: cols[i % cols.length], age: 0, life: 2.4 + Math.random() * 1.2 });
+    }
+  }
+  function milestone(kind) {
+    var big = kind !== 'half';
+    banner = {
+      age: 0, dur: big ? 2.4 : 1.5, big: big,
+      title: kind === 'half' ? 'Halfway to Pisa' : kind === 'pisa' ? 'You beat Pisa!' : '1.5 times Pisa!',
+      sub: kind === 'half' ? '28 m and climbing' : kind === 'pisa' ? '56 m, taller than the Leaning Tower' : '84 m, a real Atul factory tower'
+    };
+    if (big) { slowT = 0.9; addConfetti(110); shake(5, 0.35); sound('fanfare'); buzz([20, 40, 20, 40, 80]); }
+    else sound('chime');
+  }
+  function star(x, y, r) {
+    ctx.beginPath();
+    for (var i = 0; i < 8; i++) {
+      var a = i * Math.PI / 4 - Math.PI / 2, rr = i % 2 ? r * 0.32 : r;
+      if (i === 0) ctx.moveTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); else ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fill();
+  }
+  function drawBanner() {
+    if (!banner) return;
+    var a = banner.age, sc = easeBack(a / 0.32), al = Math.min(1, (banner.dur - a) / 0.35);
+    if (al <= 0) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = al;
+    ctx.translate(cssW / 2, cssH * 0.3);
+    ctx.scale(sc, sc);
+    ctx.rotate(-0.045);
+    var fs = banner.big ? 38 : 26;
+    ctx.font = 'italic 900 ' + fs + 'px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    var tw = ctx.measureText(banner.title.toUpperCase()).width;
+    var bw = Math.min(cssW - 24, tw + 44), bh = fs + 26;
+    ctx.fillStyle = 'rgba(8,12,40,.4)'; rrect(-bw / 2 + 4, -bh / 2 + 6, bw, bh, 18); ctx.fill();
+    ctx.fillStyle = banner.big ? PINK : YELLOW; rrect(-bw / 2, -bh / 2, bw, bh, 18); ctx.fill();
+    ctx.fillStyle = banner.big ? '#A3214B' : '#B8851C'; ctx.fillText(banner.title.toUpperCase(), 0, 3);
+    ctx.fillStyle = banner.big ? CREAM : NAVY_D; ctx.fillText(banner.title.toUpperCase(), 0, 0);
+    ctx.font = '800 14px ' + FONT;
+    var sw = ctx.measureText(banner.sub).width + 26;
+    ctx.fillStyle = NAVY_D; rrect(-sw / 2, bh / 2 + 4, sw, 26, 13); ctx.fill();
+    ctx.fillStyle = CREAM; ctx.fillText(banner.sub, 0, bh / 2 + 17.5);
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+  function drawConfetti() {
+    if (!confetti.length) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (var i = 0; i < confetti.length; i++) {
+      var p = confetti[i];
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (p.life - p.age) / 0.5);
+      ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, Math.abs(Math.cos(p.rot * 1.7)) * 0.8 + 0.2);
+      ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---------- Update ----------
+  function update(dt, rdt) {
+    var i;
+    if (state === 'playing' && moving) {
+      off += dir * speed() * dt;
+      if (off > AMP) { off = AMP; dir = -1; }
+      else if (off < -AMP) { off = -AMP; dir = 1; }
+      moving.cx = CENTER + off;
+      moving.x = moving.cx - moving.R;
+      if (moving.dropIn > 0) moving.dropIn = Math.max(0, moving.dropIn - dt);
+    }
+    var layer = moving ? moving.layer : stack.length - 1;
+    var target = Math.max(0, worldH * 0.46 - topY(layer));
+    cam += (target - cam) * Math.min(1, dt * 6);
+
+    for (i = falling.length - 1; i >= 0; i--) {
+      var f = falling[i];
+      f.vy += GRAVITY * dt; f.cx += f.vx * dt; f.cy += f.vy * dt; f.rot += f.vr * dt;
+      if (f.cy + cam > worldH + 200) falling.splice(i, 1);
+    }
+    for (i = crumbs.length - 1; i >= 0; i--) {
+      var p = crumbs[i];
+      p.age += dt; p.vy += GRAVITY * 0.7 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.age > p.life) crumbs.splice(i, 1);
+    }
+    for (i = sparks.length - 1; i >= 0; i--) {
+      var sp = sparks[i];
+      sp.age += dt; sp.x += sp.vx * dt; sp.y += sp.vy * dt; sp.vx *= 0.94; sp.vy = sp.vy * 0.94 + 20 * dt;
+      if (sp.age > sp.life) sparks.splice(i, 1);
+    }
+    for (i = retracts.length - 1; i >= 0; i--) { retracts[i].age += dt; if (retracts[i].age > 0.5) retracts.splice(i, 1); }
+    for (i = labels.length - 1; i >= 0; i--) { labels[i].age += dt; if (labels[i].age > 1) labels.splice(i, 1); }
+    for (i = rings.length - 1; i >= 0; i--) { rings[i].age += dt; if (rings[i].age > 0.5) rings.splice(i, 1); }
+    // these run in real time, even during slow motion
+    for (i = confetti.length - 1; i >= 0; i--) {
+      var c = confetti[i];
+      c.age += rdt; c.vy += 260 * rdt; c.vx *= 0.99; c.vy *= 0.985; c.x += c.vx * rdt; c.y += c.vy * rdt; c.rot += c.vr * rdt;
+      if (c.age > c.life || c.y > cssH + 30) confetti.splice(i, 1);
+    }
+    if (banner) { banner.age += rdt; if (banner.age > banner.dur) banner = null; }
+    if (shakeT > 0) shakeT = Math.max(0, shakeT - rdt);
+
+    if (state === 'over' && !overShown && now() - overAt > 750) showOver();
+  }
+
+  // ---------- Draw ----------
+  function draw() {
+    var i;
+    drawBackdrop();
+
+    // world
+    var sx = 0, sy = 0;
+    if (shakeT > 0) { var sk = shakeA * shakeT / shakeD; sx = (Math.random() - 0.5) * 2 * sk; sy = (Math.random() - 0.5) * 2 * sk; }
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * offX, 0);
+    ctx.translate(sx, cam + sy);
+    var left = -offX / s - 10, right = (cssW - offX) / s + 10, PR = 172;
+
+    drawWall(left, right);
+    drawPisa();
+    drawGoals(left, right);
+    drawRuler();
+    if (ground - PR * K - 30 + cam < worldH + 40) {
+      drawBelt(left, right, PR);
+      ctx.save();
+      ctx.translate(CENTER + 3, ground + 5);
+      ctx.scale(1, K);
+      var g = ctx.createRadialGradient(0, 0, BASE_W * 0.3, 0, 0, BASE_W * 0.6);
+      g.addColorStop(0, 'rgba(20,20,40,.38)'); g.addColorStop(0.7, 'rgba(20,20,40,.16)'); g.addColorStop(1, 'rgba(20,20,40,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-BASE_W, -BASE_W, BASE_W * 2, BASE_W * 2);
+      ctx.restore();
+    }
+
+    // stack (only what is on screen)
+    for (i = 0; i < stack.length; i++) {
+      var y = topY(i);
+      if (y + cam - stack[i].R * K > worldH + 10 || y + cam + T + stack[i].R * K < -10) {
+        if (y + cam - stack[i].R * K > worldH + 60) { stack[i].spr = null; stack[i].tex = null; stack[i].strip = null; }
+        continue;
+      }
+      if (i > 0) drawShadow(stack[i], stack[i - 1], 0, y);
+      drawCookie(stack[i], 0, y);
+    }
+
+    // perfect rings
+    for (i = 0; i < rings.length; i++) {
+      var rg = rings[i], k = rg.age / 0.5, grow = 4 + k * 22;
+      ctx.strokeStyle = 'rgba(246,199,68,' + (0.95 * (1 - k)) + ')';
+      ctx.lineWidth = 4 * (1 - k) + 1;
+      ctx.beginPath(); ctx.ellipse(rg.cx, rg.y, rg.R + grow, (rg.R + grow) * K, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+
+    // sliding cookie on its arm, with its shadow on the top of the tower
+    var armX = null;
+    if (moving) {
+      var dk = moving.dropIn > 0 ? moving.dropIn / 0.22 : 0;
+      var my = topY(moving.layer) - dk * dk * 70;
+      drawShadow(moving, stack[stack.length - 1], 0, my);
+      drawCookie(moving, 0, my);
+      drawArm(moving.cx, my, 1);
+      armX = moving.cx;
+    }
+    // arms going back up after letting go
+    for (i = 0; i < retracts.length; i++) {
+      var rt = retracts[i], rk = easeOut(rt.age / 0.32);
+      var ry = railY();
+      drawArm(rt.x + rt.dir * 0, rt.y + (ry + 30 - rt.y) * rk, Math.max(0, Math.min(1, (0.5 - rt.age) / 0.18)));
+    }
+
+    // broken pieces falling
+    for (i = 0; i < falling.length; i++) {
+      var f = falling[i];
+      ctx.save();
+      ctx.translate(f.cx, f.cy);
+      ctx.rotate(f.rot);
+      drawCookie(f.c, -(f.c.x + f.c.w / 2), -T / 2);
+      ctx.restore();
+    }
+
+    // crumbs
+    for (i = 0; i < crumbs.length; i++) {
+      var p = crumbs[i];
+      ctx.globalAlpha = Math.max(0, 1 - p.age / p.life);
+      ctx.fillStyle = p.col;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+    }
+    // sparkles
+    for (i = 0; i < sparks.length; i++) {
+      var spk = sparks[i];
+      ctx.globalAlpha = Math.max(0, 1 - spk.age / spk.life);
+      ctx.fillStyle = spk.c;
+      star(spk.x, spk.y, spk.r * (1 - 0.4 * spk.age / spk.life));
+    }
+    ctx.globalAlpha = 1;
+
+    // rail and trolleys on top of everything in the world
+    drawRail(left, right);
+    for (i = 0; i < retracts.length; i++) drawTrolley(retracts[i].x, Math.max(0, Math.min(1, (0.5 - retracts[i].age) / 0.18)));
+    if (armX !== null) drawTrolley(armX, 1);
+
+    // labels
+    ctx.textAlign = 'center';
+    ctx.font = 'italic 900 18px ' + FONT;
+    for (i = 0; i < labels.length; i++) {
+      var l = labels[i], ly = l.y - easeOut(l.age) * 38, lsc = l.age < 0.12 ? 0.6 + l.age / 0.12 * 0.4 : 1;
+      ctx.globalAlpha = Math.max(0, Math.min(1, (1 - l.age) / 0.35));
+      ctx.save(); ctx.translate(l.x, ly); ctx.scale(lsc, lsc);
+      ctx.fillStyle = '#141C4D'; ctx.fillText(l.text, 0, 2.5);
+      ctx.fillStyle = l.hot ? YELLOW : CREAM; ctx.fillText(l.text, 0, 0);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    drawConfetti();
+    drawBanner();
+  }
+
+  // ---------- Loop ----------
+  var last = now();
+  function frame() {
+    var t = now();
+    var rdt = Math.min(0.05, Math.max(0, (t - last) / 1000));
+    last = t;
+    var ts = 1;
+    if (slowT > 0) { slowT = Math.max(0, slowT - rdt); ts = 1 - 0.68 * Math.min(1, slowT / 0.35); }
+    tNow += rdt;
+    update(rdt * ts, rdt);
+    runJob(5);
+    draw();
+    window.requestAnimationFrame(frame);
+  }
+
+  // ---------- Hooks for the app that hosts this game ----------
+  window.CookieStack = {
+    start: start,
+    tap: tap,
+    setMuted: setMuted,
+    getState: function () {
+      return {
+        state: state, score: score, best: best, streak: streak, metres: hM(score),
+        stack: stack.map(function (c) { return { x: c.x, w: c.w, type: TYPES[c.type].name }; }),
+        moving: moving ? { x: moving.x, w: moving.w } : null,
+        falling: falling.length, crumbs: crumbs.length
+      };
+    },
+    // used by automated tests to line up the sliding cookie
+    _setMovingX: function (x) { if (moving) { off = x + moving.R - CENTER; moving.x = x; moving.cx = x + moving.R; } }
+  };
+
+  resize();
+  reset();
+  updateHud(false);
+  window.requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
