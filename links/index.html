@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="cc-tool-version" content="V1.1 New Jersey">
+<meta name="cc-tool-version" content="V1.2 New Jersey">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fff8ee">
 <title>Links</title>
@@ -149,6 +149,39 @@ body.tpl-two .t2soc .w{min-width:0;overflow:hidden;text-overflow:ellipsis;white-
 body.tpl-two .t2soc .mini{flex:none;font-size:12px;font-weight:700;line-height:1.35;border:1.5px solid currentColor;border-radius:6px;padding:0 5px}
 body.tpl-two .sheet{background:#fff}
 body.tpl-two .sheet .link{border:1px solid var(--line);border-radius:12px}
+
+/* ═══ Two audiences · V1.2 New Jersey (15 Dec 2026): the livelier look
+   Sky behind the logo. A curve behind the first tile and a band behind the
+   second, in shades of the tile's own colour. A tile with button words shows a
+   labelled button instead of the round one; a tile with a picture shows it at
+   its right edge. Rows wear coloured discs on a warm tint. The bottom row takes
+   the second colour, and WhatsApp and the social links use their filled logos. */
+body.tpl-two .t2logo{background:radial-gradient(42% 46% at 18% 30%,#fff 0,transparent 70%),radial-gradient(50% 54% at 80% 76%,#fff 0,transparent 70%),linear-gradient(180deg,#DCEBF7,#F4F8FB)}
+.t2tile .txt,.t2tile .go{position:relative;z-index:1}
+.t2a::before{content:"";position:absolute;right:-18%;top:-70%;width:62%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c1) 80%,#fff)}
+.t2a::after{content:"";position:absolute;right:-8%;bottom:-88%;width:46%;aspect-ratio:1;border-radius:50%;background:color-mix(in srgb,var(--c1) 84%,#000)}
+.t2b::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 52%,color-mix(in srgb,var(--c2) 84%,#fff) 52%)}
+.t2tile .pill{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:6px;border-radius:99px;padding:4px 13px;font-family:"Mukta",sans-serif;font-weight:700;line-height:1.35;font-size:max(11.5px,calc(clamp(12.5px,calc(var(--unit,60px)*.21),15px)*var(--k,1)))}
+.t2a .pill{background:var(--on1);color:var(--c1)}
+.t2b .pill{background:var(--on2);color:var(--c2)}
+.t2tile .pill i{font-size:1.15em}
+.t2tile .pic{position:absolute;right:0;bottom:0;height:100%;max-width:44%;object-fit:contain;object-position:right bottom;z-index:1;pointer-events:none}
+.t2tile.haspic .txt{padding-right:40%}
+.t2tile.nopic .pic{display:none}
+.t2tile.nopic .txt{padding-right:0}
+.t2tile.nosub .s{display:none}
+body.tpl-two .link{background:#FFFBF5;border-top-color:#EFE6D8}
+body.tpl-two .link .ic{background:var(--c2)}
+body.tpl-two .link .ic i{color:var(--on2)}
+body.tpl-two .link.k-wa .ic{background:#25D366}
+body.tpl-two .link.k-wa .ic i{color:#fff}
+body.tpl-two .link.k-link .ic{background:var(--c1)}
+body.tpl-two .link.k-link .ic i{color:var(--on1)}
+body.tpl-two .more .ic{background:transparent}
+body.tpl-two .more .ic i{color:var(--ink)}
+body.tpl-two .t2soc{background:var(--c2);border-top:0}
+body.tpl-two .t2soc a,body.tpl-two .t2soc button,body.tpl-two .t2soc i{color:var(--on2)}
+body.tpl-two .t2soc > * + *{border-left-color:color-mix(in srgb,var(--on2) 22%,transparent)!important}
 </style>
 </head>
 <body class="loading">
@@ -167,7 +200,7 @@ body.tpl-two .sheet .link{border:1px solid var(--line);border-radius:12px}
 const SB_URL = "https://qsxldzqdjdplffxqdokd.supabase.co", SB_KEY = "sb_publishable_6ng_3jnvQbJUZifYTxmRrw_0yhCZuY9";
 const qs = new URLSearchParams(location.search);
 const SLUG = (qs.get("p") || "").toLowerCase().replace(/[^a-z0-9-]/g, ""), PREVIEW = qs.get("preview") === "1", TESTLINK = qs.get("test") === "1";
-const DEFAULTS_BY = { simplelist: {"brand_name": "", "tagline": "", "colour": "#B12028", "photo_url": "", "photo_caption": "", "photo_badge": "", "photo_link": "", "main_label": "Order online", "main_url": "", "main_icon": "shopping-bag", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "More", "more_title": "More from {brand}", "closed_text": "This page is not available right now."}, twoaudiences: {"brand_name": "", "colour": "#FFC400", "colour2": "#123A5C", "lang1_name": "हिंदी", "lang1_code": "hi", "lang2_name": "English", "lang2_code": "en", "t1_title": "नौकरी चाहिए?", "t1_title_2": "Looking for a job?", "t1_sub": "ऐप डाउनलोड करें", "t1_sub_2": "Download the app", "t1_url": "", "t1_icon": "download", "t2_title": "Want to hire?", "t2_title_2": "", "t2_sub": "Post a job", "t2_sub_2": "", "t2_url": "", "t2_icon": "plus", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "और देखें", "more_label_2": "More", "more_title": "और लिंक", "more_title_2": "More links", "closed_text": "This page is not available right now."} };
+const DEFAULTS_BY = { simplelist: {"brand_name": "", "tagline": "", "colour": "#B12028", "photo_url": "", "photo_caption": "", "photo_badge": "", "photo_link": "", "main_label": "Order online", "main_url": "", "main_icon": "shopping-bag", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "More", "more_title": "More from {brand}", "closed_text": "This page is not available right now."}, twoaudiences: {"brand_name": "", "colour": "#FFC400", "colour2": "#123A5C", "lang1_name": "हिंदी", "lang1_code": "hi", "lang2_name": "English", "lang2_code": "en", "t1_title": "नौकरी चाहिए?", "t1_title_2": "Looking for a job?", "t1_sub": "", "t1_sub_2": "", "t1_btn": "ऐप डाउनलोड करें", "t1_btn_2": "Download the app", "t1_pic": "", "t1_url": "", "t1_icon": "download", "t2_title": "Want to hire?", "t2_title_2": "", "t2_sub": "", "t2_sub_2": "", "t2_btn": "Post a job", "t2_btn_2": "", "t2_pic": "", "t2_url": "", "t2_icon": "plus", "links": [], "social": {"instagram": "", "facebook": "", "youtube": "", "linkedin": "", "x": ""}, "wa_number": "", "wa_text": "Hi {brand}, I found you through your link page.", "more_label": "और देखें", "more_label_2": "More", "more_title": "और लिंक", "more_title_2": "More links", "closed_text": "This page is not available right now."} };
 const hasTpl = (t) => Object.prototype.hasOwnProperty.call(DEFAULTS_BY, String(t || ""));
 let TPL = PREVIEW && hasTpl(qs.get("tpl")) ? qs.get("tpl") : "simplelist", LANG = 1;   /* the template, and which of its two languages is on screen */
 let DEFAULTS = DEFAULTS_BY[TPL];
@@ -245,18 +278,21 @@ function paintTwo() {
   [1, 2].forEach((n) => {
     const t = tx("t" + n + "_title"); if (!String(t || "").trim()) return;
     const s = tx("t" + n + "_sub"), h = href({ url: C["t" + n + "_url"] });
-    parts.push(`<a class="tile t2tile t2${n === 1 ? "a" : "b"} u2" data-part="t${n}" data-k="t${n}" href="${esc(h || "#")}"${h ? "" : ' aria-disabled="true"'}>`
-      + `<span class="txt"><span class="t">${esc(t)}</span>${String(s || "").trim() ? `<span class="s">${esc(s)}</span>` : ""}</span>`
-      + `<span class="go">${icon(C["t" + n + "_icon"] || (n === 1 ? "download" : "plus"))}</span></a>`);
+    /* V1.2: button words make a labelled button, a picture sits at the right; either one replaces the round button */
+    const btn = String(tx("t" + n + "_btn") || "").trim(), pic = String(C["t" + n + "_pic"] || "").trim(), ic = icon(C["t" + n + "_icon"] || (n === 1 ? "download" : "plus"));
+    parts.push(`<a class="tile t2tile t2${n === 1 ? "a" : "b"}${pic ? " haspic" : ""} u2" data-part="t${n}" data-k="t${n}" href="${esc(h || "#")}"${h ? "" : ' aria-disabled="true"'}>`
+      + (pic ? `<img class="pic" src="${esc(pic)}" alt="">` : "")
+      + `<span class="txt"><span class="t">${esc(t)}</span>${String(s || "").trim() ? `<span class="s">${esc(s)}</span>` : ""}${btn ? `<span class="pill">${ic}${esc(btn)}</span>` : ""}</span>`
+      + (btn || pic ? "" : `<span class="go">${ic}</span>`) + `</a>`);
     fixed += 2;
   });
-  links.forEach((l) => parts.push(row(l)));
+  links.forEach((l) => parts.push(l.type === "whatsapp" ? row(Object.assign({}, l, { icon: "brand-whatsapp-filled" }), " k-wa") : row(l, l.type === "call" ? " k-call" : " k-link")));
   parts.push(`<button class="tile link u1 more" id="more" type="button" data-k="more" hidden><span class="ic">${icon("dots")}</span><span class="lb">${esc(tx("more_label") || "More")}</span><span class="count" id="moreCount"></span></button>`);
   if (soc.length || two) {
     const words = soc.length + (two ? 1 : 0) <= 3, other = LANG === 2 ? 1 : 2;
     const mark = LANGMARK[code(1)] && LANGMARK[code(2)] ? `<span class="mini" aria-hidden="true">${LANGMARK[code(1)]}/${LANGMARK[code(2)]}</span>` : icon("language");
     parts.push(`<div class="tile soc t2soc u1" data-part="social">`
-      + soc.map(([k, ic]) => `<a href="${esc(href({ url: C.social[k] }))}" data-k="s:${k}" aria-label="${SOCNAME[k]}">${icon(ic)}${words ? `<span class="w">${SOCNAME[k]}</span>` : ""}</a>`).join("")
+      + soc.map(([k, ic]) => `<a href="${esc(href({ url: C.social[k] }))}" data-k="s:${k}" aria-label="${SOCNAME[k]}">${icon(ic + "-filled")}${words ? `<span class="w">${SOCNAME[k]}</span>` : ""}</a>`).join("")
       + (two ? `<button type="button" id="lang" data-k="lang" aria-label="${esc(C["lang" + other + "_name"] || "")}">${mark}<span class="w" lang="${esc(code(other) || "en")}">${esc(C["lang" + other + "_name"] || "")}</span></button>` : "")
       + `</div>`);
     fixed += 1;
@@ -337,8 +373,11 @@ function fit() {
   app.style.setProperty("--units", base + n + (hiddenLinks.length ? 1 : 0));
   app.style.setProperty("--unit", ((H - gap * (rows - 1)) / rows) + "px");   /* one row's height, for type that scales with it */
   app.querySelectorAll(".t2tile").forEach((t) => {   /* long words (or a font that has not loaded) step down in size until they sit clear of the tile's edges */
-    const x = t.querySelector(".txt"); let k = 1; t.style.setProperty("--k", "1");
-    while (x && x.offsetHeight > t.clientHeight - 28 && k > .56) { k -= .07; t.style.setProperty("--k", k.toFixed(2)); }
+    const x = t.querySelector(".txt"); if (!x) return;
+    const shrink = () => { let k = 1; t.style.setProperty("--k", "1"); while (x.offsetHeight > t.clientHeight - 28 && k > .56) { k -= .07; t.style.setProperty("--k", k.toFixed(2)); } return x.offsetHeight <= t.clientHeight - 28; };
+    t.classList.remove("nopic", "nosub");
+    if (!shrink() && t.classList.contains("haspic")) { t.classList.add("nopic"); shrink(); }   /* V1.2: with very long words the picture steps aside first */
+    if (x.offsetHeight > t.clientHeight - 28) { t.classList.add("nosub"); shrink(); }           /* then the small line under the heading */
   });
   document.documentElement.style.setProperty("--rowh", Math.max((H - gap * (rows - 1)) / rows, MIN) + "px");
 }
