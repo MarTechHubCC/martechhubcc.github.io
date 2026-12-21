@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="cc-tool-version" content="V1.8 New Jersey">
+<meta name="cc-tool-version" content="V1.9 New Jersey">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#ffffff">
@@ -429,6 +429,7 @@ const isoDay = (x) => x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(
 
 /* ── draw everything the setup controls ── */
 function paint() {
+  if (EMP_ON) return;
   const col = /^#[0-9a-f]{6}$/i.test(C.colour || "") ? C.colour : DEFAULTS.colour, r = document.documentElement.style;
   r.setProperty("--brand", col); r.setProperty("--brand-dk", shade(col, -.25)); r.setProperty("--brand-lt", shade(col, .25)); r.setProperty("--brand-soft", shade(col, .9));
   document.title = (C.headline || "").replace(/\.$/, "") + " · " + (C.brand_name || TITLE);
@@ -547,6 +548,7 @@ function headRange() {
   return max;
 }
 function placeHead(y) {
+  if (EMP_ON || !$("#app")) return;
   if (!$("#app").classList.contains("hp-free")) { $("#heroH").style.removeProperty("--hy"); return; }
   const max = headRange(), v = Math.max(0, Math.min(100, y != null ? y : +C.pic_head_y || 0));
   $("#heroH").style.setProperty("--hy", Math.round(max * v / 100) + "px");
