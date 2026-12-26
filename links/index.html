@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<meta name="cc-tool-version" content="V1.7 New Jersey">
+<meta name="cc-tool-version" content="V1.8 New Jersey">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#fff8ee">
 <title>Links</title>
@@ -229,7 +229,7 @@ function tap(key) { if (PREVIEW || !SLUG) return; rpc("ld_click", { p_slug: SLUG
 function href(l) {
   if (l.type === "whatsapp") {
     const n = String(C.wa_number || "").replace(/\D/g, "");
-    return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(fill(C.wa_text || "")) : "";
+    return n ? "https://wa.me/" + n + "?text=" + encodeURIComponent(fill(l.text || C.wa_text || "")) : "";
   }
   if (l.type === "call") { const n = String(l.url || C.wa_number || "").replace(/[^\d+]/g, ""); return n ? "tel:" + (n.startsWith("+") ? n : "+" + n) : ""; }
   const u = String(l.url || "").trim();
@@ -330,7 +330,7 @@ const AX = (function () {
   }
   function urls() {
     const u = (v) => href({ url: v }), ph = String(C.help_phone || "").replace(/[^\d+]/g, ""), s = C.social || {};
-    return { t1: u(C.t1_url), t2: u(C.t2_url), wa: href({ type: "whatsapp" }), video: u(C.video_url), call: ph ? "tel:" + (ph.startsWith("+") ? ph : "+" + ph) : "", fb: u(s.facebook), yt: u(s.youtube), ig: u(s.instagram), li: u(s.linkedin) };
+    return { t1: u(C.t1_url), t2: u(C.t2_url), wa: href({ type: "whatsapp", text: (LANG === 2 && C.wa_text_2) || C.wa_text }), video: u(C.video_url), call: ph ? "tel:" + (ph.startsWith("+") ? ph : "+" + ph) : "", fb: u(s.facebook), yt: u(s.youtube), ig: u(s.instagram), li: u(s.linkedin) };
   }
   function show(on) { if (host) host.hidden = !on; }
   function paint() {
